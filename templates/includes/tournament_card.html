@@ -1,0 +1,17 @@
+{% load i18n %}
+<a href="{{ t.get_absolute_url }}" class="card group flex gap-4 p-4 transition hover:ring-brand-300 hover:shadow-md">
+  <div class="flex w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-50 py-2 text-brand-800">
+    <span class="text-2xl font-black leading-none">{{ t.start_date|date:"j" }}</span>
+    <span class="text-xs font-semibold uppercase">{{ t.start_date|date:"M" }}</span>
+    <span class="text-[10px] text-brand-600">{{ t.start_date|date:"Y" }}</span>
+  </div>
+  <div class="min-w-0">
+    <div class="flex flex-wrap gap-1.5">
+      <span class="badge bg-wood-100 text-wood-800">{{ t.get_category_display }}</span>
+      <span class="badge bg-stone-100 text-stone-700">{{ t.get_format_display }}</span>
+      {% if t.accepts_registrations %}<span class="badge bg-emerald-100 text-emerald-800">{% translate "Registration open" %}</span>{% endif %}
+    </div>
+    <h3 class="mt-1.5 truncate font-semibold text-stone-900 group-hover:text-brand-700">{{ t.name }}</h3>
+    <p class="text-sm text-stone-500">{{ t.city }}{% if t.venue %} · {{ t.venue }}{% endif %}</p>
+  </div>
+</a>

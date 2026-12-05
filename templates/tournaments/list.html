@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Tournaments" %}{% endblock %}
+{% block content %}
+{% translate "Tournaments" as title %}{% translate "Tournament calendar and results of the Polish Mölkky Federation." as intro %}
+{% include "includes/page_header.html" with title=title intro=intro %}
+<div class="container-page py-10">
+  <form class="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5"
+        hx-get="{% url 'tournaments:list' %}" hx-target="#results" hx-push-url="true"
+        hx-trigger="change, input from:#id_q delay:350ms, submit">
+    <div class="lg:col-span-2">
+      <label class="sr-only" for="id_q">{% translate "Search" %}</label>
+      <input id="id_q" name="q" type="search" value="{{ form.q.value|default:'' }}" placeholder="{% translate 'Name or city…' %}" class="form-input">
+    </div>
+    <select name="when" class="form-input" aria-label="{% translate 'When' %}">
+      {% for value, label in form.fields.when.choices %}<option value="{{ value }}" {% if value == when %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="category" class="form-input" aria-label="{% translate 'Category' %}">
+      {% for value, label in form.fields.category.choices %}<option value="{{ value }}" {% if value == form.category.value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="year" class="form-input" aria-label="{% translate 'Year' %}">
+      {% for value, label in form.fields.year.choices %}<option value="{{ value }}" {% if value|stringformat:"s" == form.year.value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn-primary">{% translate "Filter" %}</button></noscript>
+  </form>
+  <div id="results" class="mt-8">{% include "tournaments/_list_results.html" %}</div>
+</div>
+{% endblock %}

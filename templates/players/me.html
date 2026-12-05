@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "My profile" %}{% endblock %}
+{% block content %}
+{% translate "My profile" as title %}
+{% include "includes/page_header.html" with title=title intro=user.email %}
+<div class="container-page grid gap-10 py-10 lg:grid-cols-3">
+  <section class="lg:col-span-2">
+    {% if not player %}
+      <div class="mb-6 rounded-xl bg-wood-50 p-4 text-sm text-wood-900 ring-1 ring-wood-200">{% translate "Create your player profile to register for tournaments and appear in results." %}</div>
+    {% endif %}
+    <form method="post" class="card form-stack p-6">
+      {% csrf_token %}
+      {{ form.as_div }}
+      <div class="flex justify-end gap-3">
+        {% if player %}<a href="{{ player.get_absolute_url }}" class="btn btn-secondary">{% translate "View public profile" %}</a>{% endif %}
+        <button class="btn btn-primary">{% if player %}{% translate "Save" %}{% else %}{% translate "Create profile" %}{% endif %}</button>
+      </div>
+    </form>
+  </section>
+  <aside class="space-y-6">
+    <div class="card p-5">
+      <h2 class="font-semibold">{% translate "My registrations" %}</h2>
+      <ul class="mt-3 space-y-3 text-sm">
+        {% for reg in registrations %}
+          <li>
+            <a class="link" href="{{ reg.tournament.get_absolute_url }}">{{ reg.tournament.name }}</a>
+            <span class="block text-stone-500">{{ reg.tournament.start_date|date:"j E Y" }} · {{ reg.get_status_display }}</span>
+          </li>
+        {% empty %}
+          <li class="text-stone-500">{% translate "No registrations." %} <a class="link" href="{% url 'tournaments:list' %}">{% translate "Browse tournaments" %}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card p-5 text-sm">
+      <h2 class="font-semibold">{% translate "Account" %}</h2>
+      <ul class="mt-3 space-y-2">
+        <li><a class="link" href="{% url 'account_email' %}">{% translate "E-mail addresses" %}</a></li>
+        <li><a class="link" href="{% url 'account_change_password' %}">{% translate "Change password" %}</a></li>
+        <li><a class="link" href="{% url 'account_logout' %}">{% translate "Log out" %}</a></li>
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}

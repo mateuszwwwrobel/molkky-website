@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block content %}
+{% translate "This profile is private." as title %}
+{% include "includes/page_header.html" with title=title %}
+{% endblock %}

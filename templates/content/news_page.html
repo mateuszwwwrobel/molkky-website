@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n wagtailcore_tags wagtailimages_tags %}
+{% block content %}
+<article>
+  <div class="border-b border-stone-200 bg-white">
+    <div class="container-page py-10 sm:py-14">
+      <div class="mx-auto max-w-3xl">
+        <a href="{% pageurl page.get_parent %}" class="link text-sm">← {{ page.get_parent.title }}</a>
+        <time class="mt-4 block text-sm text-stone-500" datetime="{{ page.date|date:'c' }}">{{ page.date|date:"j E Y" }}</time>
+        <h1 class="mt-1 text-3xl font-black tracking-tight text-stone-900 sm:text-4xl">{{ page.title }}</h1>
+        {% if page.intro %}<p class="mt-4 text-lg text-stone-600">{{ page.intro }}</p>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="container-page py-10">
+    <div class="mx-auto max-w-3xl">
+      {% if page.image %}{% image page.image width-1200 class="mb-8 w-full rounded-2xl" %}{% endif %}
+      {% include_block page.body %}
+    </div>
+  </div>
+</article>
+{% endblock %}

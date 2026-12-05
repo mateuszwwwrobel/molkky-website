@@ -1,0 +1,12 @@
+{% load wagtailcore_tags wagtailimages_tags %}
+<div class="my-8 grid gap-4 sm:grid-cols-2">
+  {% for card in value.cards %}
+    <div class="card overflow-hidden">
+      {% if card.image %}{% image card.image fill-600x340 class="w-full" %}{% endif %}
+      <div class="p-5">
+        <h3 class="font-semibold text-stone-900">{{ card.title }}</h3>
+        {% if card.text %}<div class="prose prose-sm prose-stone mt-2">{{ card.text|richtext }}</div>{% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>

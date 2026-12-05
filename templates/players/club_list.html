@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n wagtailimages_tags %}
+{% block title %}{% translate "Clubs" %}{% endblock %}
+{% block content %}
+{% translate "Clubs" as title %}{% translate "Find a club near you and start playing Mölkky." as intro %}
+{% include "includes/page_header.html" with title=title intro=intro %}
+<div class="container-page grid gap-4 py-10 sm:grid-cols-2 lg:grid-cols-3">
+  {% for club in clubs %}
+    <a href="{{ club.get_absolute_url }}" class="card flex items-center gap-4 p-5 transition hover:ring-brand-300">
+      {% if club.logo %}{% image club.logo fill-96x96 class="h-14 w-14 rounded-xl object-cover" %}{% else %}<span class="flex h-14 w-14 items-center justify-center rounded-xl bg-wood-100 text-lg font-black text-wood-800">{{ club.name|slice:":1" }}</span>{% endif %}
+      <span class="min-w-0">
+        <span class="block truncate font-semibold text-stone-900">{{ club.name }}</span>
+        <span class="block text-sm text-stone-500">{{ club.city }}{% if club.voivodeship %} · {{ club.get_voivodeship_display }}{% endif %}</span>
+        <span class="block text-xs text-stone-400">{% blocktranslate count n=club.player_count %}{{ n }} player{% plural %}{{ n }} players{% endblocktranslate %}</span>
+      </span>
+    </a>
+  {% empty %}
+    <p class="text-stone-500">{% translate "No clubs yet." %}</p>
+  {% endfor %}
+</div>
+{% endblock %}

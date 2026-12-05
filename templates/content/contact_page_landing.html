@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load i18n wagtailcore_tags %}
+{% block content %}
+  {% include "includes/page_header.html" with title=page.title %}
+  <div class="container-page py-12">
+    <div class="prose prose-stone">{{ page.thank_you_text|richtext }}</div>
+  </div>
+{% endblock %}

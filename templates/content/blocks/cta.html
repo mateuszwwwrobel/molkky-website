@@ -1,0 +1,6 @@
+{% load wagtailcore_tags %}
+<div class="my-10 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 p-8 text-white">
+  <h3 class="text-xl font-bold">{{ value.title }}</h3>
+  {% if value.text %}<p class="mt-2 text-white/85">{{ value.text }}</p>{% endif %}
+  <a class="btn btn-accent mt-5" href="{% if value.page %}{% pageurl value.page %}{% else %}{{ value.url }}{% endif %}">{{ value.button_text }}</a>
+</div>

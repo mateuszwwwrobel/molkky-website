@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{% block head_title %}{% endblock %}{% endblock %}
+{% block main %}
+<div class="container-page py-12 sm:py-16">
+  <div class="card mx-auto max-w-md p-6 sm:p-8 [&_p]:mb-3 [&_p]:text-sm [&_p]:text-stone-600 [&_a]:text-brand-700 [&_a]:font-medium">
+    {% block content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

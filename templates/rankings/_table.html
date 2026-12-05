@@ -1,0 +1,29 @@
+{% load i18n site_tags %}
+<div class="card overflow-x-auto">
+  <table class="table-base">
+    <thead>
+      <tr><th class="w-16">#</th><th class="w-14"></th><th>{% translate "Player" %}</th><th>{% translate "Club" %}</th><th class="text-right">{% translate "Tournaments" %}</th><th class="text-right">{% translate "Points" %}</th></tr>
+    </thead>
+    <tbody class="divide-y divide-stone-100">
+      {% for e in entries %}
+        <tr class="{% if e.position <= 3 %}bg-wood-50/50{% endif %}">
+          <td class="font-black tabular-nums {% if e.position <= 3 %}text-wood-700{% endif %}">{{ e.position }}</td>
+          <td class="text-xs tabular-nums">
+            {% with m=e.movement %}
+              {% if m is None %}<span class="badge bg-sky-50 text-sky-700">{% translate "new" %}</span>
+              {% elif m > 0 %}<span class="text-emerald-600">▲ {{ m|signed }}</span>
+              {% elif m < 0 %}<span class="text-red-600">▼ {{ m|signed }}</span>
+              {% else %}<span class="text-stone-400">–</span>{% endif %}
+            {% endwith %}
+          </td>
+          <td><a class="font-medium text-stone-900 hover:text-brand-700" href="{{ e.player.get_absolute_url }}">{{ e.player.full_name }}</a></td>
+          <td class="text-stone-500">{% if e.player.club %}<a class="hover:text-brand-700" href="{{ e.player.club.get_absolute_url }}">{{ e.player.club }}</a>{% else %}—{% endif %}</td>
+          <td class="text-right tabular-nums">{{ e.tournaments_played }}</td>
+          <td class="text-right font-semibold tabular-nums">{{ e.points|floatformat:"-2" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="py-8 text-center text-stone-500">{% translate "No entries." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

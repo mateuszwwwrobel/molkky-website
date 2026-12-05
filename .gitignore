@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Django
+*.sqlite3
+/media/
+/staticfiles/
+.env
+
+# Tailwind (generated)
+/assets/css/tailwind.css
+/.django_tailwind_cli/
+
+# IDE
+.idea/workspace.xml
+.idea/shelf/

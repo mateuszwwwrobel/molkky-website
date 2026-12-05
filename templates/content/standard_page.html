@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags %}
+{% block content %}
+  {% include "includes/page_header.html" with title=page.title intro=page.intro %}
+  <div class="container-page py-12">
+    <div class="mx-auto max-w-3xl">{% include_block page.body %}</div>
+  </div>
+{% endblock %}

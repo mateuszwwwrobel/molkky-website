@@ -1,0 +1,9 @@
+{% load i18n %}
+<div class="grid gap-4 md:grid-cols-2">
+  {% for t in page %}
+    {% include "includes/tournament_card.html" %}
+  {% empty %}
+    <p class="card p-8 text-center text-stone-500 md:col-span-2">{% translate "No tournaments match the filters." %}</p>
+  {% endfor %}
+</div>
+{% with query=request.GET.urlencode %}{% include "includes/pagination.html" %}{% endwith %}

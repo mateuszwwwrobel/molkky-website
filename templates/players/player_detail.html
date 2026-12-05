@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ player.full_name }}{% endblock %}
+{% block content %}
+<div class="border-b border-stone-200 bg-white">
+  <div class="container-page flex flex-col gap-6 py-10 sm:flex-row sm:items-center">
+    {% include "players/_avatar.html" with size="h-28 w-28 text-3xl" %}
+    <div>
+      <a href="{% url 'players:player_list' %}" class="link text-sm">← {% translate "All players" %}</a>
+      <h1 class="mt-1 text-3xl font-black tracking-tight text-stone-900">{{ player.full_name }}</h1>
+      <p class="mt-1 text-stone-600">
+        {% if player.club %}<a class="link" href="{{ player.club.get_absolute_url }}">{{ player.club }}</a>{% endif %}{% if player.club and player.city %} · {% endif %}{{ player.city }}
+      </p>
+      <div class="mt-2 flex flex-wrap gap-1.5">
+        {% if player.is_national_team %}<span class="badge bg-red-50 text-red-700">{% translate "National team" %}</span>{% endif %}
+        {% if player.license_number %}<span class="badge bg-stone-100 text-stone-600">{% translate "Licence" %} {{ player.license_number }}</span>{% endif %}
+      </div>
+    </div>
+    {% if player.user_id == user.pk %}<a href="{% url 'players:me' %}" class="btn btn-secondary sm:ml-auto">{% translate "Edit profile" %}</a>{% endif %}
+  </div>
+</div>
+
+<div class="container-page grid gap-10 py-10 lg:grid-cols-3">
+  <div class="space-y-4">
+    <div class="grid grid-cols-2 gap-3">
+      <div class="card p-4"><p class="text-xs uppercase text-stone-500">{% translate "Tournaments" %}</p><p class="mt-1 text-2xl font-black">{{ results.count }}</p></div>
+      <div class="card p-4"><p class="text-xs uppercase text-stone-500">{% translate "Podiums" %}</p><p class="mt-1 text-2xl font-black">{{ medals }}</p></div>
+    </div>
+    {% for entry in ranking_entries %}
+      <a href="{{ entry.ranking.get_absolute_url }}" class="card block p-4 hover:ring-brand-300">
+        <p class="text-xs uppercase text-stone-500">{{ entry.ranking.name }}</p>
+        <p class="mt-1"><span class="text-2xl font-black">#{{ entry.position }}</span> <span class="text-sm text-stone-500">· {{ entry.points|floatformat:"-2" }} {% translate "pts" %}</span></p>
+      </a>
+    {% endfor %}
+    {% if player.bio %}<div class="card p-4"><h2 class="font-semibold">{% translate "About" %}</h2><p class="mt-2 whitespace-pre-line text-sm text-stone-600">{{ player.bio }}</p></div>{% endif %}
+  </div>
+
+  <section class="lg:col-span-2">
+    <h2 class="section-title">{% translate "Results" %}</h2>
+    <div class="card mt-4 overflow-x-auto">
+      <table class="table-base">
+        <thead><tr><th>{% translate "Date" %}</th><th>{% translate "Tournament" %}</th><th>{% translate "Place" %}</th></tr></thead>
+        <tbody class="divide-y divide-stone-100">
+          {% for r in results %}
+            <tr>
+              <td class="tabular-nums text-stone-500">{{ r.tournament.start_date|date:"d.m.Y" }}</td>
+              <td><a class="link" href="{{ r.tournament.get_absolute_url }}">{{ r.tournament.name }}</a>{% if r.team_name %} <span class="text-stone-500">({{ r.team_name }})</span>{% endif %}</td>
+              <td class="font-bold {% if r.position <= 3 %}text-wood-700{% endif %}">{{ r.position }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-stone-500">{% translate "No results yet." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

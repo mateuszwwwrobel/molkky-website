@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Players" %}{% endblock %}
+{% block content %}
+{% translate "Players" as title %}
+{% include "includes/page_header.html" with title=title %}
+<div class="container-page py-10">
+  <form class="card grid gap-3 p-4 sm:grid-cols-3" hx-get="{% url 'players:player_list' %}" hx-target="#rows" hx-push-url="true" hx-trigger="change, input from:#id_q delay:300ms, submit">
+    <input id="id_q" name="q" type="search" value="{{ q }}" placeholder="{% translate 'Search by name…' %}" class="form-input sm:col-span-2" aria-label="{% translate 'Search' %}">
+    <select name="club" class="form-input" aria-label="{% translate 'Club' %}">
+      <option value="">{% translate "All clubs" %}</option>
+      {% for c in clubs %}<option value="{{ c.slug }}" {% if c.slug == club %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </form>
+  <div id="rows" class="mt-6">{% include "players/_player_rows.html" %}</div>
+</div>
+{% endblock %}

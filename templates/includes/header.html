@@ -1,0 +1,59 @@
+{% load i18n site_tags %}
+{% main_menu as menu %}
+{% language_links as languages %}
+<header class="sticky top-0 z-40 border-b border-stone-200 bg-white/90 backdrop-blur">
+  <div class="container-page flex h-16 items-center justify-between gap-4">
+    <a href="{% home_url %}" class="flex items-center gap-2.5 shrink-0">
+      {% include "includes/logo.html" %}
+      <span class="leading-tight">
+        <span class="block text-xs font-extrabold uppercase tracking-wide text-stone-900">Polska Federacja</span>
+        <span class="block text-lg font-black -mt-1 uppercase tracking-wide text-brand-600">Mölkky</span>
+      </span>
+    </a>
+
+    <nav class="hidden xl:flex items-center gap-0.5" aria-label="{% translate 'Main menu' %}">
+      {% for item in menu %}
+        <a href="{{ item.url }}" class="whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium {% if item.active %}bg-brand-50 text-brand-800{% else %}text-stone-600 hover:bg-stone-100 hover:text-stone-900{% endif %}">{{ item.title }}</a>
+      {% endfor %}
+    </nav>
+
+    <div class="hidden xl:flex items-center gap-3">
+      <div class="flex rounded-md ring-1 ring-stone-200 text-xs font-semibold overflow-hidden">
+        {% for lang in languages %}
+          <a href="{{ lang.url }}" hreflang="{{ lang.code }}" lang="{{ lang.code }}" title="{{ lang.name }}"
+             class="px-2 py-1 uppercase {% if lang.active %}bg-brand-600 text-white{% else %}text-stone-500 hover:bg-stone-100{% endif %}">{{ lang.code }}</a>
+        {% endfor %}
+      </div>
+      {% if user.is_authenticated %}
+        <a href="{% url 'players:me' %}" class="btn btn-secondary whitespace-nowrap !py-1.5">{% translate "My profile" %}</a>
+      {% else %}
+        <a href="{% url 'account_login' %}" class="btn btn-primary whitespace-nowrap !py-1.5">{% translate "Log in" %}</a>
+      {% endif %}
+    </div>
+
+    <button type="button" class="xl:hidden rounded-md p-2 text-stone-600 hover:bg-stone-100" data-menu-toggle aria-controls="mobile-menu" aria-expanded="false">
+      <span class="sr-only">{% translate "Open menu" %}</span>
+      <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+  </div>
+
+  <div id="mobile-menu" class="hidden xl:hidden border-t border-stone-200 bg-white">
+    <nav class="container-page py-3 grid gap-1">
+      {% for item in menu %}
+        <a href="{{ item.url }}" class="rounded-md px-3 py-2 text-base font-medium {% if item.active %}bg-brand-50 text-brand-800{% else %}text-stone-700 hover:bg-stone-100{% endif %}">{{ item.title }}</a>
+      {% endfor %}
+      <div class="mt-2 flex items-center justify-between border-t border-stone-100 pt-3">
+        <div class="flex gap-2">
+          {% for lang in languages %}
+            <a href="{{ lang.url }}" hreflang="{{ lang.code }}" class="rounded px-2 py-1 text-sm font-semibold uppercase {% if lang.active %}bg-brand-600 text-white{% else %}text-stone-500 ring-1 ring-stone-200{% endif %}">{{ lang.code }}</a>
+          {% endfor %}
+        </div>
+        {% if user.is_authenticated %}
+          <a href="{% url 'players:me' %}" class="btn btn-secondary">{% translate "My profile" %}</a>
+        {% else %}
+          <a href="{% url 'account_login' %}" class="btn btn-primary">{% translate "Log in" %}</a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+</header>

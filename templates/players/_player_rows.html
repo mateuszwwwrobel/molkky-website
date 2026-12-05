@@ -1,0 +1,15 @@
+{% load i18n %}
+<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+  {% for p in page %}
+    <a href="{{ p.get_absolute_url }}" class="card flex items-center gap-3 p-4 transition hover:ring-brand-300">
+      {% include "players/_avatar.html" with player=p size="h-11 w-11 text-sm" %}
+      <span class="min-w-0">
+        <span class="block truncate font-semibold text-stone-900">{{ p.full_name }}{% if p.is_national_team %} <span title="{% translate 'National team' %}">🇵🇱</span>{% endif %}</span>
+        <span class="block truncate text-sm text-stone-500">{{ p.club|default:p.city|default:"—" }}</span>
+      </span>
+    </a>
+  {% empty %}
+    <p class="card p-8 text-center text-stone-500 sm:col-span-2 lg:col-span-3">{% translate "No players found." %}</p>
+  {% endfor %}
+</div>
+{% with query=request.GET.urlencode %}{% include "includes/pagination.html" %}{% endwith %}

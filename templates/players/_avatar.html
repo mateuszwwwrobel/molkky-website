@@ -1,0 +1,2 @@
+{% load wagtailimages_tags %}
+{% if player.photo %}{% image player.photo fill-160x160 class="shrink-0 rounded-full object-cover "|add:size %}{% else %}<span class="flex shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-800 {{ size }}">{{ player.initials }}</span>{% endif %}

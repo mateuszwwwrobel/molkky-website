@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load i18n wagtailcore_tags wagtailimages_tags %}
+{% block title %}{{ club.name }}{% endblock %}
+{% block content %}
+<div class="border-b border-stone-200 bg-white">
+  <div class="container-page flex items-center gap-6 py-10">
+    {% if club.logo %}{% image club.logo fill-160x160 class="h-24 w-24 rounded-2xl object-cover" %}{% endif %}
+    <div>
+      <a href="{% url 'players:club_list' %}" class="link text-sm">← {% translate "All clubs" %}</a>
+      <h1 class="mt-1 text-3xl font-black tracking-tight text-stone-900">{{ club.name }}</h1>
+      <p class="mt-1 text-stone-600">{{ club.city }}{% if club.voivodeship %} · {{ club.get_voivodeship_display }}{% endif %}{% if club.founded_year %} · {% translate "since" %} {{ club.founded_year }}{% endif %}</p>
+      <div class="mt-3 flex flex-wrap gap-3 text-sm">
+        {% if club.website %}<a class="link" href="{{ club.website }}" rel="noopener">{% translate "Website" %}</a>{% endif %}
+        {% if club.facebook_url %}<a class="link" href="{{ club.facebook_url }}" rel="noopener">Facebook</a>{% endif %}
+        {% if club.email %}<a class="link" href="mailto:{{ club.email }}">{{ club.email }}</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+<div class="container-page grid gap-10 py-10 lg:grid-cols-3">
+  <div class="lg:col-span-2 space-y-10">
+    {% if club.description %}<div class="prose prose-stone max-w-none">{{ club.description|richtext }}</div>{% endif %}
+    <section>
+      <h2 class="section-title">{% translate "Players" %}</h2>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+        {% for p in players %}
+          <a href="{{ p.get_absolute_url }}" class="card flex items-center gap-3 p-3 hover:ring-brand-300">{% include "players/_avatar.html" with player=p size="h-9 w-9 text-xs" %}<span class="font-medium">{{ p.full_name }}</span></a>
+        {% empty %}<p class="text-stone-500">{% translate "No players yet." %}</p>{% endfor %}
+      </div>
+    </section>
+  </div>
+  {% if tournaments %}
+  <aside>
+    <h2 class="font-semibold text-stone-900">{% translate "Organized tournaments" %}</h2>
+    <ul class="mt-3 space-y-2 text-sm">
+      {% for t in tournaments %}<li><a class="link" href="{{ t.get_absolute_url }}">{{ t.name }}</a> <span class="text-stone-500">{{ t.start_date|date:"d.m.Y" }}</span></li>{% endfor %}
+    </ul>
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

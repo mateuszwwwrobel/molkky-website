@@ -1,0 +1,41 @@
+{% load static i18n wagtailcore_tags wagtailuserbar tailwind_cli django_htmx site_tags %}
+{% get_current_language as LANGUAGE_CODE %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" class="h-full scroll-smooth">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% if page.seo_title %}{{ page.seo_title }}{% elif page %}{{ page.title }}{% endif %}{% endblock %} · {{ settings.core.SiteSettings.organization_name|default:"Polska Federacja Mölkky" }}</title>
+  {% if page.search_description %}<meta name="description" content="{{ page.search_description }}">{% endif %}
+  {% language_links as languages %}
+  {% for lang in languages %}<link rel="alternate" hreflang="{{ lang.code }}" href="{{ request.scheme }}://{{ request.get_host }}{{ lang.url }}">
+  {% endfor %}
+  <link rel="icon" href="{% static 'img/favicon-32.png' %}" sizes="32x32">
+  <link rel="icon" href="{% static 'img/favicon-192.png' %}" sizes="192x192">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+  <meta name="theme-color" content="#d11515">
+  {% tailwind_css %}
+  {% htmx_script %}
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="flex min-h-full flex-col bg-stone-50 font-sans text-stone-800 antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  {% wagtailuserbar %}
+  {% include "includes/header.html" %}
+
+  {% if messages %}
+    <div class="container-page mt-4 space-y-2">
+      {% for message in messages %}
+        <div class="rounded-lg px-4 py-3 text-sm ring-1 {% if message.tags == 'error' %}bg-red-50 text-red-800 ring-red-200{% elif message.tags == 'warning' %}bg-amber-50 text-amber-900 ring-amber-200{% else %}bg-emerald-50 text-emerald-900 ring-emerald-200{% endif %}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main class="flex-1">
+    {% block main %}{% block content %}{% endblock %}{% endblock %}
+  </main>
+
+  {% include "includes/footer.html" %}
+  <script src="{% static 'js/site.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

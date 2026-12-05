@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Registration" %} – {{ tournament.name }}{% endblock %}
+{% block content %}
+{% translate "Team registration" as eyebrow %}
+{% include "includes/page_header.html" with title=tournament.name eyebrow=eyebrow %}
+<div class="container-page py-10">
+  <form method="post" class="card form-stack mx-auto max-w-2xl p-6 sm:p-8">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 ring-1 ring-red-200">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+    <div>
+      <span class="form-label">{% translate "Captain" %}</span>
+      <p class="rounded-lg bg-stone-50 px-3 py-2 text-sm ring-1 ring-stone-200">{{ player.full_name }}{% if player.club %} · {{ player.club }}{% endif %}</p>
+    </div>
+
+    {% if form.partners %}
+      {% with min=team_size.0 max=team_size.1 %}
+      <div data-player-picker data-max="{{ max|add:'-1' }}">
+        <span class="form-label">{% translate "Teammates" %}
+          <span class="font-normal text-stone-500">({% if min == max %}{% blocktranslate count n=max|add:'-1' %}add {{ n }} player{% plural %}add {{ n }} players{% endblocktranslate %}{% else %}{% blocktranslate with a=min|add:'-1' b=max|add:'-1' %}add {{ a }}–{{ b }} players{% endblocktranslate %}{% endif %})</span>
+        </span>
+        <div data-picked class="mb-2 flex flex-wrap gap-2">
+          {% for p in selected_players %}
+            <span data-picked-player class="inline-flex items-center gap-1 rounded-full bg-brand-100 py-1 pr-1 pl-3 text-sm text-brand-900"><input type="hidden" name="partners" value="{{ p.pk }}"><span data-name>{{ p.full_name }}</span><button type="button" data-remove-player class="rounded-full px-1.5 hover:bg-brand-200" aria-label="{% translate 'Remove' %}">×</button></span>
+          {% endfor %}
+        </div>
+        <template><span data-picked-player class="inline-flex items-center gap-1 rounded-full bg-brand-100 py-1 pr-1 pl-3 text-sm text-brand-900"><input type="hidden" name="partners" value=""><span data-name></span><button type="button" data-remove-player class="rounded-full px-1.5 hover:bg-brand-200" aria-label="{% translate 'Remove' %}">×</button></span></template>
+        <input type="search" name="q" autocomplete="off" placeholder="{% translate 'Search players by name…' %}"
+               hx-get="{% url 'players:player_search' %}" hx-trigger="input changed delay:300ms" hx-target="next [data-results]"
+               hx-include="[data-picked] input[name=partners]" hx-vals='{"exclude": "{{ player.pk }}"}'>
+        <div data-results class="mt-1"></div>
+        <p class="helptext">{% translate "Your teammates need a player profile. If someone is missing, ask the federation to add them." %}</p>
+        {{ form.partners.errors }}
+      </div>
+      {% endwith %}
+      <div>{{ form.team_name.label_tag }}{{ form.team_name }}{{ form.team_name.errors }}</div>
+    {% endif %}
+    <div>{{ form.note.label_tag }}{{ form.note }}{{ form.note.errors }}</div>
+
+    <div class="flex items-center justify-end gap-3">
+      <a href="{{ tournament.get_absolute_url }}" class="btn btn-secondary">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary">{% translate "Register" %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

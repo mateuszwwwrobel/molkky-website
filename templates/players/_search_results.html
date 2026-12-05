@@ -1,0 +1,12 @@
+{% load i18n %}
+{% if players %}
+  <ul class="card divide-y divide-stone-100 overflow-hidden">
+    {% for p in players %}
+      <li><button type="button" data-pick-player data-id="{{ p.pk }}" data-name="{{ p.full_name }}" class="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-brand-50">
+        <span class="font-medium text-stone-900">{{ p.full_name }}</span><span class="text-xs text-stone-500">{{ p.club|default:p.city }}</span>
+      </button></li>
+    {% endfor %}
+  </ul>
+{% elif q|length >= 2 %}
+  <p class="px-1 py-2 text-sm text-stone-500">{% translate "No players found." %}</p>
+{% endif %}

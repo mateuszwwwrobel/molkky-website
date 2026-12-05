@@ -1,0 +1,5 @@
+{% load allauth %}
+<form method="{{ attrs.method }}" class="form-stack mt-4" {% if attrs.action %}action="{{ attrs.action }}"{% endif %}>
+    {% slot body %}{% endslot %}
+    <div class="mt-6 flex flex-col gap-2">{% slot actions %}{% endslot %}</div>
+</form>

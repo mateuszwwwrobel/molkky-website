@@ -1,0 +1,39 @@
+{% load static i18n site_tags %}
+{% with s=settings.core.SiteSettings %}
+<footer class="mt-20 border-t-4 border-brand-600 bg-stone-950 text-stone-300">
+  <div class="container-page grid gap-10 py-12 md:grid-cols-4">
+    <div>
+      <img src="{% static 'img/pfm-logo-white.png' %}" alt="{{ s.organization_name }}" class="h-24 w-auto" width="800" height="725" loading="lazy">
+      {% if s.address %}<p class="mt-4 whitespace-pre-line text-sm text-stone-400">{{ s.address }}</p>{% endif %}
+    </div>
+    <div class="text-sm">
+      <h2 class="font-semibold text-white">{% translate "Federation" %}</h2>
+      <ul class="mt-3 space-y-1.5 text-stone-400">
+        <li><a class="hover:text-white" href="{% url 'tournaments:list' %}">{% translate "Tournaments" %}</a></li>
+        <li><a class="hover:text-white" href="{% url 'rankings:index' %}">{% translate "Rankings" %}</a></li>
+        <li><a class="hover:text-white" href="{% url 'players:player_list' %}">{% translate "Players" %}</a></li>
+        <li><a class="hover:text-white" href="{% url 'players:club_list' %}">{% translate "Clubs" %}</a></li>
+      </ul>
+    </div>
+    <div class="text-sm">
+      <h2 class="font-semibold text-white">{% translate "Contact" %}</h2>
+      <ul class="mt-3 space-y-1.5 text-stone-400">
+        {% if s.contact_email %}<li><a class="hover:text-white" href="mailto:{{ s.contact_email }}">{{ s.contact_email }}</a></li>{% endif %}
+        {% if s.phone %}<li>{{ s.phone }}</li>{% endif %}
+      </ul>
+    </div>
+    <div class="text-sm">
+      <h2 class="font-semibold text-white">{% translate "Follow us" %}</h2>
+      <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-stone-400">
+        {% if s.facebook_url %}<li><a class="hover:text-white" href="{{ s.facebook_url }}" rel="noopener">Facebook</a></li>{% endif %}
+        {% if s.instagram_url %}<li><a class="hover:text-white" href="{{ s.instagram_url }}" rel="noopener">Instagram</a></li>{% endif %}
+        {% if s.youtube_url %}<li><a class="hover:text-white" href="{{ s.youtube_url }}" rel="noopener">YouTube</a></li>{% endif %}
+        {% if s.linkedin_url %}<li><a class="hover:text-white" href="{{ s.linkedin_url }}" rel="noopener">LinkedIn</a></li>{% endif %}
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-white/10">
+    <div class="container-page py-5 text-xs text-stone-500">© {% now "Y" %} {{ s.organization_name }}</div>
+  </div>
+</footer>
+{% endwith %}
