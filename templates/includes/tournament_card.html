@@ -9,7 +9,10 @@
     <div class="flex flex-wrap gap-1.5">
       <span class="badge bg-wood-100 text-wood-800">{{ t.get_category_display }}</span>
       <span class="badge bg-stone-100 text-stone-700">{{ t.get_format_display }}</span>
-      {% if t.accepts_registrations %}<span class="badge bg-emerald-100 text-emerald-800">{% translate "Registration open" %}</span>{% endif %}
+      {% with phase=t.phase %}
+        {% if phase == "open" %}<span class="badge bg-emerald-100 text-emerald-800">{% translate "Registration open" %}</span>
+        {% elif phase == "members" %}<span class="badge bg-amber-100 text-amber-800">{% translate "Members' registration" %}</span>{% endif %}
+      {% endwith %}
     </div>
     <h3 class="mt-1.5 truncate font-semibold text-stone-900 group-hover:text-brand-700">{{ t.name }}</h3>
     <p class="text-sm text-stone-500">{{ t.city }}{% if t.venue %} · {{ t.venue }}{% endif %}</p>

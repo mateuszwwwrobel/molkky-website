@@ -1,19 +1,18 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.db.models.functions import ExtractYear
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.players.models import Club
+
 from .forms import RegistrationForm, TournamentFilterForm
 from .models import Registration, Tournament
-from .services import cancel_registration, register_team, team_size_limits
+from .services import register_team, team_size_message
 
 
 def tournament_list(request):
@@ -50,83 +49,58 @@ def tournament_list(request):
     return render(request, template, context)
 
 
+def _registration_context(tournament, form=None, registration=None):
+    return {
+        "tournament": tournament,
+        "form": form or RegistrationForm(tournament=tournament),
+        "registration": registration,
+        "team_size_message": team_size_message(tournament),
+        "club_names": Club.objects.values_list("name", flat=True),
+    }
+
+
 def tournament_detail(request, slug):
-    tournament = get_object_or_404(Tournament.objects.published().select_related("organizer", "image"), slug=slug)
-    registrations = tournament.active_registrations().prefetch_related("players")
-    my_registration = None
-    player = getattr(request.user, "player", None) if request.user.is_authenticated else None
-    if player:
-        my_registration = registrations.filter(players=player).first()
-    return render(
-        request,
-        "tournaments/detail.html",
-        {
-            "tournament": tournament,
-            "results": tournament.results.prefetch_related("players"),
-            "registrations": registrations,
-            "my_registration": my_registration,
-            "team_size": team_size_limits(tournament),
-        },
-    )
+    # Images live in the CMS database – never select_related() them from federation models.
+    tournament = get_object_or_404(Tournament.objects.published().select_related("organizer"), slug=slug)
+    context = {
+        "results": tournament.results.prefetch_related("players"),
+        "registrations": tournament.active_registrations().prefetch_related("players"),
+        **_registration_context(tournament),
+    }
+    return render(request, "tournaments/detail.html", context)
 
 
-@login_required
+@require_POST
 def tournament_register(request, slug):
+    """Public registration form. HTMX swaps the form for the result; without JS we redirect."""
     tournament = get_object_or_404(Tournament.objects.published(), slug=slug)
-    player = getattr(request.user, "player", None)
-    if player is None:
-        messages.info(request, _("Create your player profile first, then you can register for tournaments."))
-        return redirect(f"{reverse('players:me')}?next={request.path}")
-    if not tournament.accepts_registrations:
-        messages.error(request, _("Registration for this tournament is closed."))
-        return redirect(tournament)
-
-    form = RegistrationForm(request.POST or None, tournament=tournament, captain=player)
-    if request.method == "POST" and form.is_valid():
+    form = RegistrationForm(request.POST, tournament=tournament)
+    registration = None
+    if form.is_valid():
+        data = form.cleaned_data
         try:
             registration = register_team(
                 tournament=tournament,
-                user=request.user,
-                captain=player,
-                partners=form.cleaned_data.get("partners", []),
-                team_name=form.cleaned_data.get("team_name", ""),
-                note=form.cleaned_data["note"],
+                players=data["players"],
+                team_name=data.get("team_name", ""),
+                contact_email=data["contact_email"],
+                contact_phone=data["contact_phone"],
+                note=data["note"],
             )
         except ValidationError as exc:
             form.add_error(None, exc)
+
+    if request.htmx:
+        return render(request, "tournaments/_registration.html", _registration_context(tournament, form, registration))
+    if registration:
+        if registration.status == Registration.Status.WAITLIST:
+            messages.warning(request, _("The tournament is full – your team is on the waiting list."))
         else:
-            if registration.status == Registration.Status.WAITLIST:
-                messages.warning(request, _("The tournament is full – your team is on the waiting list."))
-            else:
-                messages.success(request, _("Your team is registered. The organizer will confirm the registration."))
-            return redirect(tournament)
-
-    selected = form["partners"].value() if "partners" in form.fields else []
-    selected_players = form.fields["partners"].queryset.filter(pk__in=selected or []) if selected else []
-    return render(
-        request,
-        "tournaments/register.html",
-        {
-            "tournament": tournament,
-            "form": form,
-            "player": player,
-            "selected_players": selected_players,
-            "team_size": team_size_limits(tournament),
-        },
-    )
-
-
-@login_required
-@require_POST
-def registration_cancel(request, pk):
-    registration = get_object_or_404(Registration, pk=pk)
-    try:
-        cancel_registration(registration, request.user)
-    except ValidationError as exc:
-        messages.error(request, exc.messages[0])
-    else:
-        messages.success(request, _("Registration cancelled."))
-    next_url = request.POST.get("next")
-    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
-        return redirect(next_url)
-    return redirect(registration.tournament)
+            messages.success(request, _("Your team is registered. The organizer will confirm the registration."))
+        return redirect(tournament)
+    context = {
+        "results": tournament.results.prefetch_related("players"),
+        "registrations": tournament.active_registrations().prefetch_related("players"),
+        **_registration_context(tournament, form),
+    }
+    return render(request, "tournaments/detail.html", context, status=400)

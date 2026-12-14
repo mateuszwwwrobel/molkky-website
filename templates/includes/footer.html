@@ -33,7 +33,10 @@
     </div>
   </div>
   <div class="border-t border-white/10">
-    <div class="container-page py-5 text-xs text-stone-500">© {% now "Y" %} {{ s.organization_name }}</div>
+    <div class="container-page flex justify-between py-5 text-xs text-stone-500">
+      <span>© {% now "Y" %} {{ s.organization_name }}</span>
+      <a class="hover:text-white" href="{% url 'wagtailadmin_home' %}" rel="nofollow">{% translate "Board panel" %}</a>
+    </div>
   </div>
 </footer>
 {% endwith %}

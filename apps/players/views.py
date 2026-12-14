@@ -1,14 +1,10 @@
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.http import url_has_allowed_host_and_scheme
-from django.utils.translation import gettext as _
+from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 
-from apps.tournaments.models import Registration, Tournament
+from apps.tournaments.models import Tournament
 
-from .forms import PlayerProfileForm
 from .models import Club, Player
 
 
@@ -32,8 +28,8 @@ def player_list(request):
 
 
 def player_detail(request, slug):
-    player = get_object_or_404(Player.objects.select_related("club", "photo"), slug=slug)
-    if not player.is_public and player.user_id != request.user.pk:
+    player = get_object_or_404(Player.objects.select_related("club"), slug=slug)
+    if not player.is_public:
         return render(request, "players/player_hidden.html", {"player": player}, status=404)
     results = player.results.select_related("tournament").order_by("-tournament__start_date")
     return render(
@@ -44,27 +40,19 @@ def player_detail(request, slug):
             "results": results,
             "ranking_entries": player.ranking_entries.select_related("ranking").filter(ranking__is_active=True),
             "medals": results.filter(position__lte=3).count(),
+            "is_member": player.is_member(),
+            "year": timezone.localdate().year,
         },
     )
 
 
-def player_search(request):
-    """HTMX endpoint for the teammate picker on the registration form."""
-    query = request.GET.get("q", "").strip()
-    players = _search_players(query)[:10] if len(query) >= 2 else []
-    exclude = request.GET.getlist("exclude") + request.GET.getlist("partners")
-    if players and exclude:
-        players = [p for p in players if str(p.pk) not in exclude]
-    return render(request, "players/_search_results.html", {"players": players, "q": query})
-
-
 def club_list(request):
-    clubs = Club.objects.annotate(player_count=Count("players")).select_related("logo")
+    clubs = Club.objects.annotate(player_count=Count("players"))
     return render(request, "players/club_list.html", {"clubs": clubs})
 
 
 def club_detail(request, slug):
-    club = get_object_or_404(Club.objects.select_related("logo"), slug=slug)
+    club = get_object_or_404(Club.objects.all(), slug=slug)
     return render(
         request,
         "players/club_detail.html",
@@ -74,31 +62,3 @@ def club_detail(request, slug):
             "tournaments": Tournament.objects.published().filter(organizer=club).order_by("-start_date")[:10],
         },
     )
-
-
-@login_required
-def me(request):
-    """The logged-in user's dashboard: create/edit the player profile and see registrations."""
-    player = getattr(request.user, "player", None)
-    form = PlayerProfileForm(request.POST or None, instance=player)
-    if request.method == "POST" and form.is_valid():
-        created = player is None
-        player = form.save(commit=False)
-        player.user = request.user
-        player.save()
-        messages.success(request, _("Profile created.") if created else _("Profile saved."))
-        next_url = request.GET.get("next")
-        if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
-            return redirect(next_url)
-        return redirect("players:me")
-
-    registrations = []
-    if player:
-        registrations = (
-            Registration.objects.filter(players=player)
-            .exclude(status=Registration.Status.CANCELLED)
-            .select_related("tournament")
-            .prefetch_related("players")
-            .order_by("-tournament__start_date")
-        )
-    return render(request, "players/me.html", {"form": form, "player": player, "registrations": registrations})

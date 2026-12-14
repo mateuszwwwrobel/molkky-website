@@ -18,7 +18,6 @@ urlpatterns = [
 urlpatterns += i18n_patterns(
     path(_("tournaments/"), include("apps.tournaments.urls")),
     path(_("rankings/"), include("apps.rankings.urls")),
-    path(_("account/"), include("allauth.urls")),
     path("", include("apps.players.urls")),
     path("", include(wagtail_urls)),
     prefix_default_language=False,

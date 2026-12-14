@@ -1,11 +1,12 @@
-from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
-from wagtail.admin.panels import FieldPanel, FieldRowPanel, MultiFieldPanel
+from modelcluster.fields import ParentalKey
+from modelcluster.models import ClusterableModel
+from wagtail.admin.panels import FieldPanel, FieldRowPanel, InlinePanel, MultiFieldPanel
 from wagtail.fields import RichTextField
-from wagtail.search import index
 
 
 def polish_slugify(value):
@@ -22,6 +23,20 @@ def unique_slug(instance, value, slug_field="slug"):
         slug = f"{base}-{n}"
         n += 1
     return slug
+
+
+def cms_image(verbose_name):
+    """A reference to a Wagtail image. Images live in the CMS database, so no DB constraint is
+    created (see apps/core/db.py); a deleted image simply leaves the field pointing nowhere."""
+    return models.ForeignKey(
+        "wagtailimages.Image",
+        verbose_name=verbose_name,
+        null=True,
+        blank=True,
+        on_delete=models.DO_NOTHING,
+        db_constraint=False,
+        related_name="+",
+    )
 
 
 class Voivodeship(models.TextChoices):
@@ -43,16 +58,14 @@ class Voivodeship(models.TextChoices):
     ZACHODNIOPOMORSKIE = "zachodniopomorskie", "zachodniopomorskie"
 
 
-class Club(index.Indexed, models.Model):
+class Club(models.Model):
     name = models.CharField(_("name"), max_length=200)
     slug = models.SlugField(_("slug"), max_length=200, unique=True, blank=True)
     city = models.CharField(_("city"), max_length=100)
     voivodeship = models.CharField(_("voivodeship"), max_length=30, choices=Voivodeship.choices, blank=True)
     founded_year = models.PositiveSmallIntegerField(_("founded"), null=True, blank=True)
     is_member = models.BooleanField(_("PFM member"), default=True)
-    logo = models.ForeignKey(
-        "wagtailimages.Image", verbose_name=_("logo"), null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
-    )
+    logo = cms_image(_("logo"))
     description = RichTextField(_("description"), blank=True, features=["bold", "italic", "link", "ol", "ul"])
     website = models.URLField(_("website"), blank=True)
     facebook_url = models.URLField("Facebook", blank=True)
@@ -67,8 +80,6 @@ class Club(index.Indexed, models.Model):
         MultiFieldPanel([FieldPanel("website"), FieldPanel("facebook_url"), FieldPanel("email")], heading=_("Contact")),
         FieldPanel("slug"),
     ]
-    search_fields = [index.SearchField("name"), index.SearchField("city"), index.AutocompleteField("name")]
-
     class Meta:
         ordering = ["name"]
         verbose_name = _("club")
@@ -86,29 +97,18 @@ class Club(index.Indexed, models.Model):
         return reverse("players:club_detail", args=[self.slug])
 
 
-class Player(index.Indexed, models.Model):
-    """A competitor. May be linked to a user account so the player can manage their own profile."""
+class Player(ClusterableModel):
+    """A competitor in the federation register. Managed by the board in the CMS."""
 
     first_name = models.CharField(_("first name"), max_length=100)
     last_name = models.CharField(_("last name"), max_length=100)
     slug = models.SlugField(_("slug"), max_length=200, unique=True, blank=True)
-    user = models.OneToOneField(
-        settings.AUTH_USER_MODEL,
-        verbose_name=_("user account"),
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="player",
-    )
     club = models.ForeignKey(
         Club, verbose_name=_("club"), null=True, blank=True, on_delete=models.SET_NULL, related_name="players"
     )
     city = models.CharField(_("city"), max_length=100, blank=True)
-    license_number = models.CharField(_("PFM licence number"), max_length=30, blank=True)
-    photo = models.ForeignKey(
-        "wagtailimages.Image", verbose_name=_("photo"), null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
-    )
-    bio = models.TextField(_("about me"), blank=True)
+    photo = cms_image(_("photo"))
+    bio = models.TextField(_("about the player"), blank=True)
     is_national_team = models.BooleanField(_("national team member"), default=False)
     is_public = models.BooleanField(
         _("public profile"), default=True, help_text=_("Hidden profiles are not listed, but results stay visible.")
@@ -118,17 +118,12 @@ class Player(index.Indexed, models.Model):
     panels = [
         FieldRowPanel([FieldPanel("first_name"), FieldPanel("last_name")]),
         FieldRowPanel([FieldPanel("club"), FieldPanel("city")]),
-        FieldRowPanel([FieldPanel("license_number"), FieldPanel("is_national_team")]),
+        FieldPanel("is_national_team"),
         FieldPanel("photo"),
         FieldPanel("bio"),
-        FieldRowPanel([FieldPanel("user"), FieldPanel("is_public")]),
+        FieldPanel("is_public"),
+        InlinePanel("memberships", heading=_("Federation membership"), label=_("Membership year")),
         FieldPanel("slug"),
-    ]
-    search_fields = [
-        index.SearchField("first_name"),
-        index.SearchField("last_name"),
-        index.AutocompleteField("last_name"),
-        index.AutocompleteField("first_name"),
     ]
 
     class Meta:
@@ -154,3 +149,43 @@ class Player(index.Indexed, models.Model):
 
     def get_absolute_url(self):
         return reverse("players:player_detail", args=[self.slug])
+
+    def is_member(self, year=None):
+        """Has the player paid the federation membership for the given year (default: this year)?"""
+        return self.memberships.filter(year=year or current_year()).exists()
+
+
+def current_year():
+    return timezone.localdate().year
+
+
+class MembershipQuerySet(models.QuerySet):
+    def for_year(self, year):
+        return self.filter(year=year)
+
+
+class Membership(models.Model):
+    """A paid federation membership for one calendar year."""
+
+    player = ParentalKey(Player, verbose_name=_("player"), on_delete=models.CASCADE, related_name="memberships")
+    year = models.PositiveSmallIntegerField(_("year"), default=current_year)
+    paid_on = models.DateField(_("paid on"), default=timezone.localdate)
+    amount = models.DecimalField(_("amount"), max_digits=8, decimal_places=2, null=True, blank=True)
+    note = models.CharField(_("note"), max_length=255, blank=True)
+
+    objects = MembershipQuerySet.as_manager()
+
+    panels = [
+        FieldPanel("player"),
+        FieldRowPanel([FieldPanel("year"), FieldPanel("paid_on"), FieldPanel("amount")]),
+        FieldPanel("note"),
+    ]
+
+    class Meta:
+        ordering = ["-year", "player__last_name", "player__first_name"]
+        verbose_name = _("membership")
+        verbose_name_plural = _("memberships")
+        constraints = [models.UniqueConstraint(fields=["player", "year"], name="one_membership_per_year")]
+
+    def __str__(self):
+        return f"{self.player} – {self.year}"

@@ -1,7 +1,6 @@
 Django==6.1.4
 wagtail==8.1
 wagtail-localize==1.15
-django-allauth==65.23.1
 django-htmx==1.29.0
 django-tailwind-cli==4.10.1
 dj-database-url==3.1.2

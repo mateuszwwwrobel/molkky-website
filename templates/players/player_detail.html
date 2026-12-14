@@ -12,11 +12,10 @@
         {% if player.club %}<a class="link" href="{{ player.club.get_absolute_url }}">{{ player.club }}</a>{% endif %}{% if player.club and player.city %} · {% endif %}{{ player.city }}
       </p>
       <div class="mt-2 flex flex-wrap gap-1.5">
+        {% if is_member %}<span class="badge bg-brand-600 text-white">{% blocktranslate %}PFM member {{ year }}{% endblocktranslate %}</span>{% endif %}
         {% if player.is_national_team %}<span class="badge bg-red-50 text-red-700">{% translate "National team" %}</span>{% endif %}
-        {% if player.license_number %}<span class="badge bg-stone-100 text-stone-600">{% translate "Licence" %} {{ player.license_number }}</span>{% endif %}
       </div>
     </div>
-    {% if player.user_id == user.pk %}<a href="{% url 'players:me' %}" class="btn btn-secondary sm:ml-auto">{% translate "Edit profile" %}</a>{% endif %}
   </div>
 </div>
 

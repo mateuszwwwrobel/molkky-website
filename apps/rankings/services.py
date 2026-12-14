@@ -11,6 +11,7 @@ from collections import defaultdict
 from django.db import transaction
 from django.utils import timezone
 
+from apps.core.db import FEDERATION_DB
 from apps.tournaments.models import TournamentResult
 
 from .models import Ranking, RankingEntry
@@ -33,7 +34,7 @@ def score_results(ranking, results):
     return scores
 
 
-@transaction.atomic
+@transaction.atomic(using=FEDERATION_DB)
 def recalculate_ranking(ranking: Ranking):
     """Rebuild the entries of an automatic ranking from tournament results."""
     if ranking.mode != Ranking.Mode.AUTOMATIC:

@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import dj_database_url
@@ -30,9 +31,6 @@ INSTALLED_APPS = [
     "wagtail",
     "modelcluster",
     "taggit",
-    # Auth
-    "allauth",
-    "allauth.account",
     # Frontend
     "django_htmx",
     "django_tailwind_cli",
@@ -44,6 +42,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",
+    "django.contrib.postgres",
 ]
 
 MIDDLEWARE = [
@@ -56,7 +55,6 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "allauth.account.middleware.AccountMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
     "wagtail.contrib.redirects.middleware.RedirectMiddleware",
 ]
@@ -82,13 +80,37 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# Database: SQLite locally, PostgreSQL via DATABASE_URL (e.g. postgres://user:pass@host:5432/db)
-DATABASES = {
-    "default": dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
-    )
-}
+# Databases – see apps/core/db.py.
+# PostgreSQL: DATABASE_URL=postgres://user:pass@host:5432/molkky → schemas "cms" and "federation"
+# (FEDERATION_DATABASE_URL may point the federation data to a different database).
+# Without DATABASE_URL: two local SQLite files.
+CMS_SCHEMA = os.environ.get("CMS_SCHEMA", "cms")
+FEDERATION_SCHEMA = os.environ.get("FEDERATION_SCHEMA", "federation")
+
+
+def _postgres(url, schema):
+    config = dj_database_url.parse(url, conn_max_age=600)
+    config["SCHEMA"] = schema
+    config.setdefault("OPTIONS", {})["options"] = f"-c search_path={schema}"
+    return config
+
+
+if os.environ.get("DATABASE_URL"):
+    DATABASES = {
+        "default": _postgres(os.environ["DATABASE_URL"], CMS_SCHEMA),
+        "federation": _postgres(
+            os.environ.get("FEDERATION_DATABASE_URL", os.environ["DATABASE_URL"]), FEDERATION_SCHEMA
+        ),
+    }
+    # Both aliases share one database; give tests separate databases, or Django would treat
+    # them as one and migrate only the CMS side.
+    DATABASES["federation"]["TEST"] = {"NAME": f"test_{DATABASES['federation']['NAME']}_federation"}
+else:
+    DATABASES = {
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db-cms.sqlite3"},
+        "federation": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db-federation.sqlite3"},
+    }
+DATABASE_ROUTERS = ["apps.core.db.FederationRouter"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
 
@@ -99,10 +121,6 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-AUTHENTICATION_BACKENDS = [
-    "django.contrib.auth.backends.ModelBackend",
-    "allauth.account.auth_backends.AuthenticationBackend",
-]
 
 # Internationalisation: Polish is the default (no URL prefix), English lives under /en/
 LANGUAGE_CODE = "pl"
@@ -139,10 +157,5 @@ WAGTAILADMIN_BASE_URL = "http://localhost:8000"
 WAGTAILSEARCH_BACKENDS = {"default": {"BACKEND": "wagtail.search.backends.database"}}
 WAGTAILDOCS_EXTENSIONS = ["csv", "docx", "key", "odt", "pdf", "pptx", "rtf", "txt", "xlsx", "zip"]
 
-# Accounts (django-allauth): log in with e-mail, no usernames
-ACCOUNT_LOGIN_METHODS = {"email"}
-ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
-ACCOUNT_EMAIL_VERIFICATION = "optional"
-ACCOUNT_USER_MODEL_USERNAME_FIELD = None  # core.User has no username
-LOGIN_REDIRECT_URL = "players:me"
-LOGIN_URL = "account_login"
+# Accounts: only federation board members have accounts; they log in to the CMS at /admin/.
+LOGIN_URL = "wagtailadmin_login"

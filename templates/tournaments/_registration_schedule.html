@@ -1,0 +1,11 @@
+{% load i18n %}
+{% if tournament.members_registration_opens %}
+<ul class="mt-2 space-y-1">
+  <li class="flex items-start gap-2"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {% if tournament.phase == 'members' %}bg-amber-500{% else %}bg-stone-300{% endif %}"></span>
+    <span>{% translate "PFM members" %}: <strong>{% translate "from" %} {{ tournament.members_registration_opens|date:"j E Y, H:i" }}</strong></span></li>
+  <li class="flex items-start gap-2"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {% if tournament.phase == 'open' %}bg-emerald-500{% else %}bg-stone-300{% endif %}"></span>
+    <span>{% translate "Everyone" %}: <strong>{% translate "from" %} {{ tournament.registration_opens|date:"j E Y, H:i" }}</strong></span></li>
+</ul>
+{% elif tournament.registration_opens and tournament.phase == "not_yet" %}
+<p class="mt-2">{% translate "Registration opens" %}: <strong>{{ tournament.registration_opens|date:"j E Y, H:i" }}</strong></p>
+{% endif %}

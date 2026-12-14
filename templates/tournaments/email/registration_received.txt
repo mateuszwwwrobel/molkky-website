@@ -1,0 +1,12 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with tournament=tournament.name %}Thank you for registering for {{ tournament }}.{% endblocktranslate %}
+
+{% translate "Team" %}: {{ registration.display_name }}
+{% translate "Players" %}: {{ registration.player_names }}
+{% translate "Date" %}: {{ tournament.start_date|date:"j E Y" }}
+{% translate "Place" %}: {{ tournament.city }}{% if tournament.venue %}, {{ tournament.venue }}{% endif %}
+{% translate "Status" %}: {{ registration.get_status_display }}
+
+{% translate "The organizer will confirm the registration. If you want to cancel it, reply to this e-mail." %}
+
+{% translate "Polish Mölkky Federation" %}
+{% endautoescape %}

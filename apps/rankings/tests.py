@@ -11,6 +11,8 @@ from .services import recalculate_ranking
 
 
 class RankingCalculationTests(TestCase):
+    databases = "__all__"
+
     def setUp(self):
         self.ranking = Ranking.objects.create(name="Test", points_table="10, 6, 4", participation_points=1)
         self.a, self.b, self.c, self.d = (Player.objects.create(first_name=n, last_name="X") for n in "ABCD")

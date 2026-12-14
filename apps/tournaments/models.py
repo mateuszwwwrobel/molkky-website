@@ -1,4 +1,4 @@
-from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -7,9 +7,9 @@ from modelcluster.fields import ParentalKey, ParentalManyToManyField
 from modelcluster.models import ClusterableModel
 from wagtail.admin.panels import FieldPanel, FieldRowPanel, InlinePanel, MultiFieldPanel
 from wagtail.fields import RichTextField
-from wagtail.search import index
+from wagtail.models import Orderable
 
-from apps.players.models import unique_slug
+from apps.players.models import cms_image, unique_slug
 
 
 class TournamentQuerySet(models.QuerySet):
@@ -23,7 +23,7 @@ class TournamentQuerySet(models.QuerySet):
         return self.published().filter(start_date__lt=timezone.localdate()).order_by("-start_date")
 
 
-class Tournament(index.Indexed, ClusterableModel):
+class Tournament(ClusterableModel):
     class Category(models.TextChoices):
         CHAMPIONSHIP = "championship", _("Polish Championship")
         RANKING = "ranking", _("Ranking tournament")
@@ -36,6 +36,16 @@ class Tournament(index.Indexed, ClusterableModel):
         DOUBLES = "doubles", _("Doubles")
         TRIPLES = "triples", _("Triples")
         TEAMS = "teams", _("Teams (4+)")
+
+    class EarlyRule(models.TextChoices):
+        ALL_MEMBERS = "all", _("Every player in the team is a member")
+        ONE_MEMBER = "one", _("At least one player in the team is a member")
+
+    class Phase(models.TextChoices):
+        CLOSED = "closed", _("Closed")
+        NOT_YET = "not_yet", _("Not open yet")
+        MEMBERS = "members", _("Members only")
+        OPEN = "open", _("Open to everyone")
 
     TEAM_SIZES = {Format.SINGLES: 1, Format.DOUBLES: 2, Format.TRIPLES: 3, Format.TEAMS: 6}
 
@@ -59,13 +69,23 @@ class Tournament(index.Indexed, ClusterableModel):
     rankings = ParentalManyToManyField(
         "rankings.Ranking", verbose_name=_("counts towards rankings"), blank=True, related_name="tournaments"
     )
-    image = models.ForeignKey(
-        "wagtailimages.Image", verbose_name=_("image"), null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
-    )
+    image = cms_image(_("image"))
     description = RichTextField(_("description"), blank=True)
     entry_fee = models.CharField(_("entry fee"), max_length=100, blank=True)
 
     registration_open = models.BooleanField(_("online registration open"), default=False)
+    members_registration_opens = models.DateTimeField(
+        _("registration for members opens"),
+        null=True,
+        blank=True,
+        help_text=_("Early registration for PFM members with a paid membership for the tournament year."),
+    )
+    registration_opens = models.DateTimeField(
+        _("registration for everyone opens"), null=True, blank=True, help_text=_("Empty = right away.")
+    )
+    early_registration_rule = models.CharField(
+        _("early registration rule"), max_length=10, choices=EarlyRule.choices, default=EarlyRule.ALL_MEMBERS
+    )
     registration_deadline = models.DateTimeField(_("registration deadline"), null=True, blank=True)
     max_teams = models.PositiveIntegerField(_("team limit"), null=True, blank=True)
 
@@ -89,6 +109,8 @@ class Tournament(index.Indexed, ClusterableModel):
         MultiFieldPanel(
             [
                 FieldPanel("registration_open"),
+                FieldRowPanel([FieldPanel("members_registration_opens"), FieldPanel("registration_opens")]),
+                FieldPanel("early_registration_rule"),
                 FieldRowPanel([FieldPanel("registration_deadline"), FieldPanel("max_teams")]),
                 FieldPanel("entry_fee"),
             ],
@@ -97,7 +119,6 @@ class Tournament(index.Indexed, ClusterableModel):
         InlinePanel("results", heading=_("Results"), label=_("Result")),
         FieldRowPanel([FieldPanel("is_published"), FieldPanel("slug")]),
     ]
-    search_fields = [index.SearchField("name"), index.SearchField("city"), index.AutocompleteField("name")]
 
     class Meta:
         ordering = ["-start_date"]
@@ -114,6 +135,35 @@ class Tournament(index.Indexed, ClusterableModel):
 
     def get_absolute_url(self):
         return reverse("tournaments:detail", args=[self.slug])
+
+    def clean(self):
+        super().clean()
+        if self.members_registration_opens:
+            if not self.registration_opens:
+                raise ValidationError(
+                    {"registration_opens": _("Set when registration opens for everyone, after the members' window.")}
+                )
+            if self.members_registration_opens >= self.registration_opens:
+                raise ValidationError(
+                    {"members_registration_opens": _("Members' registration must open before everyone's.")}
+                )
+
+    @property
+    def membership_year(self):
+        """Members need a paid membership for the year the tournament takes place."""
+        return self.start_date.year
+
+    def registration_phase(self, now=None):
+        now = now or timezone.now()
+        if not (self.registration_open and self.is_upcoming):
+            return self.Phase.CLOSED
+        if self.registration_deadline and now > self.registration_deadline:
+            return self.Phase.CLOSED
+        if self.registration_opens and now < self.registration_opens:
+            if self.members_registration_opens and now >= self.members_registration_opens:
+                return self.Phase.MEMBERS
+            return self.Phase.NOT_YET
+        return self.Phase.OPEN
 
     @property
     def team_size(self):
@@ -137,12 +187,19 @@ class Tournament(index.Indexed, ClusterableModel):
         return max(self.max_teams - self.active_registrations().count(), 0)
 
     @property
+    def phase(self):
+        return self.registration_phase()
+
+    @property
     def accepts_registrations(self):
-        if not (self.registration_open and self.is_upcoming):
-            return False
-        if self.registration_deadline and timezone.now() > self.registration_deadline:
-            return False
-        return True
+        return self.phase in (self.Phase.MEMBERS, self.Phase.OPEN)
+
+    @property
+    def next_registration_opening(self):
+        """When registration opens next (for the "not open yet" notice)."""
+        if self.phase != self.Phase.NOT_YET:
+            return None
+        return self.members_registration_opens or self.registration_opens
 
 
 class TournamentResult(ClusterableModel):
@@ -171,7 +228,9 @@ class TournamentResult(ClusterableModel):
         return self.team_name or ", ".join(p.full_name for p in self.players.all())
 
 
-class Registration(models.Model):
+class Registration(ClusterableModel):
+    """A team's entry for a tournament, submitted with the public form on the tournament page."""
+
     class Status(models.TextChoices):
         PENDING = "pending", _("Pending")
         CONFIRMED = "confirmed", _("Confirmed")
@@ -182,22 +241,20 @@ class Registration(models.Model):
         Tournament, verbose_name=_("tournament"), on_delete=models.CASCADE, related_name="registrations"
     )
     team_name = models.CharField(_("team name"), max_length=200, blank=True)
-    players = models.ManyToManyField("players.Player", verbose_name=_("players"), related_name="registrations")
-    registered_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        verbose_name=_("registered by"),
-        null=True,
-        on_delete=models.SET_NULL,
-        related_name="tournament_registrations",
-    )
-    status = models.CharField(_("status"), max_length=20, choices=Status.choices, default=Status.PENDING)
+    contact_email = models.EmailField(_("contact e-mail"))
+    contact_phone = models.CharField(_("contact phone"), max_length=50, blank=True)
     note = models.TextField(_("note for the organizer"), blank=True)
+    status = models.CharField(_("status"), max_length=20, choices=Status.choices, default=Status.PENDING)
+    is_early = models.BooleanField(
+        _("members' early registration"), default=False, help_text=_("Submitted during the members-only window.")
+    )
     created_at = models.DateTimeField(_("registered at"), auto_now_add=True)
 
     panels = [
         FieldPanel("tournament"),
-        FieldRowPanel([FieldPanel("team_name"), FieldPanel("status")]),
-        FieldPanel("players"),
+        FieldRowPanel([FieldPanel("team_name"), FieldPanel("status"), FieldPanel("is_early")]),
+        InlinePanel("players", heading=_("Players"), label=_("Player"), min_num=1),
+        FieldRowPanel([FieldPanel("contact_email"), FieldPanel("contact_phone")], heading=_("Contact")),
         FieldPanel("note"),
     ]
 
@@ -210,5 +267,43 @@ class Registration(models.Model):
         return f"{self.display_name} → {self.tournament.name}"
 
     @property
+    def player_names(self):
+        return ", ".join(p.full_name for p in self.players.all())
+
+    @property
     def display_name(self):
-        return self.team_name or ", ".join(p.full_name for p in self.players.all())
+        return self.team_name or self.player_names
+
+
+class RegistrationPlayer(Orderable):
+    """A player named in a registration. Linked to the player register when the name matches."""
+
+    registration = ParentalKey(Registration, on_delete=models.CASCADE, related_name="players")
+    first_name = models.CharField(_("first name"), max_length=100)
+    last_name = models.CharField(_("last name"), max_length=100)
+    club_name = models.CharField(_("club"), max_length=200, blank=True)
+    player = models.ForeignKey(
+        "players.Player",
+        verbose_name=_("player in the register"),
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="registration_entries",
+        help_text=_("Filled in automatically when the name matches exactly one player."),
+    )
+
+    panels = [
+        FieldRowPanel([FieldPanel("first_name"), FieldPanel("last_name")]),
+        FieldRowPanel([FieldPanel("club_name"), FieldPanel("player")]),
+    ]
+
+    class Meta(Orderable.Meta):
+        verbose_name = _("registered player")
+        verbose_name_plural = _("registered players")
+
+    def __str__(self):
+        return self.full_name
+
+    @property
+    def full_name(self):
+        return f"{self.first_name} {self.last_name}"

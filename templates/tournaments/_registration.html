@@ -1,0 +1,63 @@
+{% load i18n %}
+{% if registration %}
+  <div class="card p-6 sm:p-8 text-center">
+    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full {% if registration.status == 'waitlist' %}bg-amber-100 text-amber-700{% else %}bg-emerald-100 text-emerald-700{% endif %} text-2xl">✓</div>
+    <h3 class="mt-4 text-lg font-bold text-stone-900">
+      {% if registration.status == 'waitlist' %}{% translate "The tournament is full – your team is on the waiting list." %}{% else %}{% translate "Your team is registered. The organizer will confirm the registration." %}{% endif %}
+    </h3>
+    <p class="mt-2 text-sm text-stone-600"><strong>{{ registration.display_name }}</strong>{% if registration.team_name %} ({{ registration.player_names }}){% endif %}</p>
+    <p class="mt-1 text-sm text-stone-500">{% blocktranslate with email=registration.contact_email %}A confirmation was sent to {{ email }}.{% endblocktranslate %}</p>
+    <a href="{{ tournament.get_absolute_url }}#teams" class="btn btn-secondary mt-5">{% translate "See registered teams" %}</a>
+  </div>
+{% else %}
+  <form method="post" action="{% url 'tournaments:register' tournament.slug %}" class="card form-stack p-6 sm:p-8"
+        hx-post="{% url 'tournaments:register' tournament.slug %}" hx-target="#registration-box" hx-swap="innerHTML">
+    {% csrf_token %}
+    {% if form.members_only %}
+      <div class="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+        <p class="font-semibold">{% translate "Early registration for PFM members" %}</p>
+        <p class="mt-1">{% blocktranslate with year=tournament.membership_year date=tournament.registration_opens|date:"j E Y, H:i" %}Right now only federation members with a membership paid for {{ year }} can register. Registration for everyone opens on {{ date }}.{% endblocktranslate %}
+        {% if tournament.early_registration_rule == "one" %}{% translate "At least one player in the team must be a member." %}{% else %}{% translate "Every player in the team must be a member." %}{% endif %}
+        {% translate "Enter first and last names exactly as in the federation's register." %}</p>
+      </div>
+    {% endif %}
+    <p class="mb-5 text-sm text-stone-600">{{ team_size_message }} {% translate "No account needed – the organizer will confirm your registration." %}</p>
+    {% if form.non_field_errors %}<div class="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-800 ring-1 ring-red-200">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+    {% if form.team_name %}<div>{{ form.team_name.label_tag }}{{ form.team_name }}{{ form.team_name.errors }}</div>{% endif %}
+
+    <fieldset class="mb-4 space-y-3">
+      <legend class="form-label">{% translate "Players" %}</legend>
+      {% for row in form.player_rows %}
+        <div class="grid gap-2 rounded-xl bg-stone-50 p-3 ring-1 ring-stone-200 sm:grid-cols-[2rem_1fr_1fr_1fr] sm:items-start">
+          <span class="pt-2 text-sm font-semibold text-stone-500">{{ row.number }}.</span>
+          <div class="!mb-0"><label class="sr-only" for="{{ row.first_name.id_for_label }}">{{ row.first_name.label }}</label><input type="text" name="{{ row.first_name.html_name }}" id="{{ row.first_name.id_for_label }}" value="{{ row.first_name.value|default:'' }}" placeholder="{{ row.first_name.label }}{% if row.required %} *{% endif %}" {% if row.required %}required{% endif %} autocomplete="off">{{ row.first_name.errors }}</div>
+          <div class="!mb-0"><label class="sr-only" for="{{ row.last_name.id_for_label }}">{{ row.last_name.label }}</label><input type="text" name="{{ row.last_name.html_name }}" id="{{ row.last_name.id_for_label }}" value="{{ row.last_name.value|default:'' }}" placeholder="{{ row.last_name.label }}{% if row.required %} *{% endif %}" {% if row.required %}required{% endif %} autocomplete="off">{{ row.last_name.errors }}</div>
+          <div class="!mb-0"><label class="sr-only" for="{{ row.club.id_for_label }}">{{ row.club.label }}</label><input type="text" name="{{ row.club.html_name }}" id="{{ row.club.id_for_label }}" value="{{ row.club.value|default:'' }}" placeholder="{% translate 'Club (optional)' %}" list="clubs-list" autocomplete="off"></div>
+        </div>
+      {% endfor %}
+    </fieldset>
+
+    <div class="grid gap-x-4 sm:grid-cols-2">
+      <div>{{ form.contact_email.label_tag }}{{ form.contact_email }}<span class="helptext">{{ form.contact_email.help_text }}</span>{{ form.contact_email.errors }}</div>
+      <div>{{ form.contact_phone.label_tag }}{{ form.contact_phone }}{{ form.contact_phone.errors }}</div>
+    </div>
+    <div>{{ form.note.label_tag }}{{ form.note }}</div>
+
+    <div class="flex gap-3">
+      <input type="checkbox" name="{{ form.consent.html_name }}" id="{{ form.consent.id_for_label }}" required class="mt-0.5 shrink-0" {% if form.consent.value %}checked{% endif %}>
+      <label for="{{ form.consent.id_for_label }}" class="!font-normal !text-stone-600">{{ form.consent.label }}</label>
+    </div>
+    {{ form.consent.errors }}
+
+    {# Spam protection – hidden from people #}
+    <div class="absolute -left-[9999px]" aria-hidden="true"><label for="{{ form.website.id_for_label }}">Website</label>{{ form.website }}</div>
+    {{ form.started }}{{ form.started.errors }}
+
+    <div class="mt-6 flex items-center justify-end gap-3">
+      <span class="htmx-indicator text-sm text-stone-500">{% translate "Sending…" %}</span>
+      <button type="submit" class="btn btn-primary">{% if tournament.spots_left == 0 %}{% translate "Join the waiting list" %}{% else %}{% translate "Register" %}{% endif %}</button>
+    </div>
+    <datalist id="clubs-list">{% for name in club_names %}<option value="{{ name }}">{% endfor %}</datalist>
+  </form>
+{% endif %}

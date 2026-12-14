@@ -8,8 +8,9 @@ tournaments with results, registrations and rankings.
 import random
 from datetime import timedelta
 
-from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -17,11 +18,12 @@ from wagtail.models import Locale, Page, Site
 from wagtail.rich_text import RichText
 
 from apps.content.models import ContactFormField, ContactPage, HomePage, NewsIndexPage, NewsPage, StandardPage
+from apps.core.db import FEDERATION_DB
 from apps.core.models import SiteSettings
-from apps.players.models import Club, Player
+from apps.players.models import Club, Membership, Player
 from apps.rankings.models import Ranking
 from apps.rankings.services import recalculate_all
-from apps.tournaments.models import Registration, Tournament, TournamentResult
+from apps.tournaments.models import Registration, RegistrationPlayer, Tournament, TournamentResult
 
 FIRST_NAMES = [
     "Anna", "Piotr", "Katarzyna", "Tomasz", "Magdalena", "Paweł", "Agnieszka", "Michał", "Joanna", "Krzysztof",
@@ -150,8 +152,12 @@ class Command(BaseCommand):
         parser.add_argument("--reset", action="store_true", help="Delete existing demo data first.")
         parser.add_argument("--seed", type=int, default=12, help="Random seed (default 12).")
 
-    @transaction.atomic
-    def handle(self, *args, reset, seed, **options):
+    def handle(self, *args, **options):
+        # Two databases (CMS + federation) – keep both in one all-or-nothing block.
+        with transaction.atomic(), transaction.atomic(using=FEDERATION_DB):
+            self.run(**options)
+
+    def run(self, *, reset, seed, **options):
         self.rng = random.Random(seed)
         if reset:
             self.reset()
@@ -164,6 +170,7 @@ class Command(BaseCommand):
 
         clubs = self.create_clubs()
         players = self.create_players(clubs)
+        self.members = self.create_memberships(players)
         rankings = self.create_rankings()
         self.create_past_tournaments(players, clubs, rankings)
         self.create_upcoming_tournaments(players, clubs, rankings)
@@ -174,13 +181,13 @@ class Command(BaseCommand):
         Tournament.objects.filter(pk=latest.pk).update(is_published=True)
         recalculate_all()
         self.create_pages()
-        self.create_users(players)
+        self.create_users()
         self.stdout.write(self.style.SUCCESS(
             f"Demo data ready: {len(clubs)} clubs, {len(players)} players, "
             f"{Tournament.objects.count()} tournaments, {Ranking.objects.count()} rankings."
         ))
-        self.stdout.write("Admin:  admin@example.com / admin  →  /admin/")
-        self.stdout.write("Player: gracz@example.com / molkky2026")
+        self.stdout.write("CMS (/admin/): admin@example.com / admin  (superuser)")
+        self.stdout.write("              zarzad@example.com / zarzad2026  (group \"Zarząd PFM\")")
 
     # ------------------------------------------------------------------ helpers
     def reset(self):
@@ -189,7 +196,7 @@ class Command(BaseCommand):
         Ranking.objects.all().delete()
         Player.objects.all().delete()
         Club.objects.all().delete()
-        get_user_model().objects.filter(email__in=["admin@example.com", "gracz@example.com"]).delete()
+        get_user_model().objects.filter(email__in=["admin@example.com", "zarzad@example.com"]).delete()
         for page in Page.objects.filter(depth=2):
             page.delete()
 
@@ -220,10 +227,25 @@ class Command(BaseCommand):
             club = self.rng.choice(clubs) if self.rng.random() < 0.85 else None
             players.append(Player.objects.create(
                 first_name=first, last_name=last, club=club, city=club.city if club else "Warszawa",
-                license_number=f"PFM-{len(players) + 101:04d}",
                 is_national_team=len(players) < 8,
             ))
         return players
+
+    def create_memberships(self, players):
+        """About two thirds of the players paid this year's fee; most of them already paid next year's.
+
+        Returns {year: set of player ids}."""
+        members = {self.today.year: set(), self.today.year + 1: set()}
+        for player in players:
+            if self.rng.random() < 0.65:
+                Membership.objects.create(player=player, year=self.today.year, amount=100,
+                                          paid_on=self.today.replace(month=1, day=15))
+                members[self.today.year].add(player.pk)
+                if self.rng.random() < 0.7:
+                    Membership.objects.create(player=player, year=self.today.year + 1, amount=120,
+                                              paid_on=self.today - timedelta(days=self.rng.randint(1, 20)))
+                    members[self.today.year + 1].add(player.pk)
+        return members
 
     def create_rankings(self):
         main = Ranking.objects.create(
@@ -264,6 +286,15 @@ class Command(BaseCommand):
                 result.save()
 
     def create_upcoming_tournaments(self, players, clubs, rankings):
+        now = timezone.now()
+        # Registration windows: 0 – open for everyone, 1 – members only right now,
+        # 2 – members' window starts in 10 days (rule: one member per team), others – no online registration.
+        windows = {
+            0: {},
+            1: {"members_registration_opens": now - timedelta(days=2), "registration_opens": now + timedelta(days=5)},
+            2: {"members_registration_opens": now + timedelta(days=10), "registration_opens": now + timedelta(days=20),
+                "early_registration_rule": Tournament.EarlyRule.ONE_MEMBER},
+        }
         for i, (name, city, venue, category, fmt, open_) in enumerate(UPCOMING_TOURNAMENTS):
             start = self.today + timedelta(days=12 + i * 30)
             tournament = Tournament.objects.create(
@@ -272,18 +303,30 @@ class Command(BaseCommand):
                 description=LOREM_PL, entry_fee="50 zł / os.", registration_open=open_,
                 registration_deadline=timezone.now() + timedelta(days=9 + i * 30) if open_ else None,
                 max_teams=24 if open_ else None,
+                **windows.get(i, {}),
             )
             if category in ("ranking", "championship"):
                 tournament.rankings.add(rankings["main"])
                 tournament.save()
-            if open_:
-                size = Tournament.TEAM_SIZES[fmt]
-                for j, team in enumerate(self.make_teams(players[8:], size, self.rng.randint(5, 9))):
-                    reg = Registration.objects.create(
-                        tournament=tournament, team_name=self.team_name() if size > 1 else "",
-                        status=Registration.Status.CONFIRMED if j % 3 else Registration.Status.PENDING,
-                    )
-                    reg.players.set(team)
+            phase = tournament.phase
+            if phase not in (Tournament.Phase.OPEN, Tournament.Phase.MEMBERS):
+                continue
+            pool = players[8:]
+            if phase == Tournament.Phase.MEMBERS:
+                pool = [p for p in players if p.pk in self.members.get(tournament.membership_year, set())]
+            size = Tournament.TEAM_SIZES[fmt]
+            for j, team in enumerate(self.make_teams(pool, size, self.rng.randint(3, 9))):
+                reg = Registration(
+                    tournament=tournament, team_name=self.team_name() if size > 1 else "",
+                    contact_email=f"druzyna{j + 1}@example.com", is_early=phase == Tournament.Phase.MEMBERS,
+                    status=Registration.Status.CONFIRMED if j % 3 else Registration.Status.PENDING,
+                )
+                reg.players = [
+                    RegistrationPlayer(first_name=p.first_name, last_name=p.last_name,
+                                       club_name=p.club.name if p.club else "", player=p, sort_order=k)
+                    for k, p in enumerate(team)
+                ]
+                reg.save()
 
     # ------------------------------------------------------------------ CMS pages
     def publish(self, page):
@@ -405,12 +448,12 @@ class Command(BaseCommand):
             field.save()
 
     # ------------------------------------------------------------------ users
-    def create_users(self, players):
+    def create_users(self):
+        """Accounts are only for federation board members (CMS editors)."""
+        call_command("setup_board_group", verbosity=0)
         User = get_user_model()
-        admin = User.objects.create_superuser("admin@example.com", "admin", first_name="Admin")
-        player_user = User.objects.create_user("gracz@example.com", "molkky2026")
-        for user in (admin, player_user):
-            EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
-        player = players[10]
-        player.user = player_user
-        player.save()
+        User.objects.create_superuser("admin@example.com", "admin", first_name="Admin")
+        board_member = User.objects.create_user(
+            "zarzad@example.com", "zarzad2026", first_name="Członek", last_name="Zarządu"
+        )
+        board_member.groups.add(Group.objects.get(name="Zarząd PFM"))

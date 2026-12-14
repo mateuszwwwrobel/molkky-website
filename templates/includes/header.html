@@ -24,11 +24,6 @@
              class="px-2 py-1 uppercase {% if lang.active %}bg-brand-600 text-white{% else %}text-stone-500 hover:bg-stone-100{% endif %}">{{ lang.code }}</a>
         {% endfor %}
       </div>
-      {% if user.is_authenticated %}
-        <a href="{% url 'players:me' %}" class="btn btn-secondary whitespace-nowrap !py-1.5">{% translate "My profile" %}</a>
-      {% else %}
-        <a href="{% url 'account_login' %}" class="btn btn-primary whitespace-nowrap !py-1.5">{% translate "Log in" %}</a>
-      {% endif %}
     </div>
 
     <button type="button" class="xl:hidden rounded-md p-2 text-stone-600 hover:bg-stone-100" data-menu-toggle aria-controls="mobile-menu" aria-expanded="false">
@@ -48,11 +43,6 @@
             <a href="{{ lang.url }}" hreflang="{{ lang.code }}" class="rounded px-2 py-1 text-sm font-semibold uppercase {% if lang.active %}bg-brand-600 text-white{% else %}text-stone-500 ring-1 ring-stone-200{% endif %}">{{ lang.code }}</a>
           {% endfor %}
         </div>
-        {% if user.is_authenticated %}
-          <a href="{% url 'players:me' %}" class="btn btn-secondary">{% translate "My profile" %}</a>
-        {% else %}
-          <a href="{% url 'account_login' %}" class="btn btn-primary">{% translate "Log in" %}</a>
-        {% endif %}
       </div>
     </nav>
   </div>
