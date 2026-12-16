@@ -105,9 +105,15 @@ Content pages are translated in the CMS: open a page and choose **Translate** (w
 python manage.py test apps
 ```
 
+## Deployment
+
+See [DEPLOY.md](DEPLOY.md) (Linode, Nginx, Gunicorn, PostgreSQL, Let's Encrypt; in Polish).
+On a public server, load demo data with `seed_demo --no-users`, so the demo accounts with
+known passwords are not created.
+
 ## Configuration
 
-`config/settings/dev.py` is the default (SQLite, DEBUG). Production uses `config.settings.production`, with:
+`config/settings/dev.py` is the default (SQLite, DEBUG). Production uses `config.settings.production`. Variables can be put in a `.env` file in the project root (see `.env.example`); `manage.py` and the WSGI app load it:
 `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL` (e.g. `postgres://user:pass@host:5432/molkky`),
 optionally `FEDERATION_DATABASE_URL` (federation data in a different database), `CMS_SCHEMA` / `FEDERATION_SCHEMA`,
 `WAGTAILADMIN_BASE_URL`, `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`.

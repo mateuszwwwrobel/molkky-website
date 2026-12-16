@@ -151,13 +151,18 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Delete existing demo data first.")
         parser.add_argument("--seed", type=int, default=12, help="Random seed (default 12).")
+        parser.add_argument(
+            "--no-users",
+            action="store_true",
+            help="Skip the demo accounts (admin/admin…). Use on a public server; create accounts with createsuperuser.",
+        )
 
     def handle(self, *args, **options):
         # Two databases (CMS + federation) – keep both in one all-or-nothing block.
         with transaction.atomic(), transaction.atomic(using=FEDERATION_DB):
             self.run(**options)
 
-    def run(self, *, reset, seed, **options):
+    def run(self, *, reset, seed, no_users=False, **options):
         self.rng = random.Random(seed)
         if reset:
             self.reset()
@@ -181,13 +186,15 @@ class Command(BaseCommand):
         Tournament.objects.filter(pk=latest.pk).update(is_published=True)
         recalculate_all()
         self.create_pages()
-        self.create_users()
+        if not no_users:
+            self.create_users()
         self.stdout.write(self.style.SUCCESS(
             f"Demo data ready: {len(clubs)} clubs, {len(players)} players, "
             f"{Tournament.objects.count()} tournaments, {Ranking.objects.count()} rankings."
         ))
-        self.stdout.write("CMS (/admin/): admin@example.com / admin  (superuser)")
-        self.stdout.write("              zarzad@example.com / zarzad2026  (group \"Zarząd PFM\")")
+        if not no_users:
+            self.stdout.write("CMS (/admin/): admin@example.com / admin  (superuser)")
+            self.stdout.write("              zarzad@example.com / zarzad2026  (group \"Zarząd PFM\")")
 
     # ------------------------------------------------------------------ helpers
     def reset(self):
