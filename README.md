@@ -85,6 +85,20 @@ The official rules are not defined yet. The provisional rule lives in `apps/rank
 the points table depends on the place, players below the table get participation points,
 and an optional "best N results" limit applies. To change the rules, change `score_results()`. The tests are in `apps/rankings/tests.py`.
 
+### Importing a ranking
+
+`import_ranking` reads a ranking table from a URL, an HTML file (first `<table>`) or a CSV file
+with the columns: position, name, total, then one column per tournament (the header holds the
+short tournament names, e.g. `GP1 2026`). Players are matched by name and created when missing;
+an existing ranking with the same slug is replaced and switched to manual mode.
+
+```bash
+python manage.py import_ranking https://molkky.pl/polski-ranking-molkky/ \
+    --name "Polski Ranking Mölkky" --slug polski-ranking-molkky --season 2026 --as-of 2026-09-20
+python manage.py import_ranking https://molkky.pl/ranking-road-to-masters-2026/ \
+    --name "Road to Masters 2026" --slug road-to-masters-2026 --season 2026 --order 1
+```
+
 ## Translations
 
 UI strings are in English in the code. The Polish translation is in `locale/pl/LC_MESSAGES/django.po`

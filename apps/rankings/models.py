@@ -7,6 +7,7 @@ from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
 from wagtail.admin.panels import FieldPanel, FieldRowPanel, InlinePanel, MultiFieldPanel
+from wagtail.models import Orderable
 
 from apps.players.models import unique_slug
 
@@ -66,7 +67,12 @@ class Ranking(ClusterableModel):
             [FieldPanel("points_table"), FieldPanel("participation_points"), FieldPanel("best_results")],
             heading=_("Automatic calculation rules"),
         ),
-        InlinePanel("entries", heading=_("Entries (manual mode)"), label=_("Entry")),
+        InlinePanel(
+            "columns",
+            heading=_("Tournament columns"),
+            label=_("Column"),
+            help_text=_("Tournaments shown as columns in the ranking table, with the points from each."),
+        ),
         FieldRowPanel([FieldPanel("is_active"), FieldPanel("sort_order"), FieldPanel("slug")]),
     ]
 
@@ -104,12 +110,13 @@ class RankingEntry(models.Model):
     tournaments_played = models.PositiveIntegerField(_("tournaments"), default=0)
 
     panels = [
+        FieldPanel("ranking"),
         FieldRowPanel([FieldPanel("position"), FieldPanel("player")]),
         FieldRowPanel([FieldPanel("points"), FieldPanel("tournaments_played")]),
     ]
 
     class Meta:
-        ordering = ["position"]
+        ordering = ["position", "id"]
         unique_together = [("ranking", "player")]
         verbose_name = _("ranking entry")
         verbose_name_plural = _("ranking entries")
@@ -123,3 +130,48 @@ class RankingEntry(models.Model):
         if self.previous_position is None:
             return None
         return self.previous_position - self.position
+
+
+class RankingColumn(Orderable):
+    """A tournament shown as a column of the ranking table (e.g. "GP1 2026")."""
+
+    ranking = ParentalKey(Ranking, on_delete=models.CASCADE, related_name="columns")
+    code = models.CharField(_("short name"), max_length=30, help_text=_("E.g. GP1 2026."))
+    name = models.CharField(_("full name"), max_length=200, blank=True)
+    tournament = models.ForeignKey(
+        "tournaments.Tournament",
+        verbose_name=_("tournament"),
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+
+    panels = [FieldRowPanel([FieldPanel("code"), FieldPanel("name"), FieldPanel("tournament")])]
+
+    class Meta(Orderable.Meta):
+        verbose_name = _("ranking column")
+        verbose_name_plural = _("ranking columns")
+
+    def __str__(self):
+        return self.code
+
+    @property
+    def title(self):
+        return self.name or (str(self.tournament) if self.tournament_id else self.code)
+
+
+class RankingScore(models.Model):
+    """Points a player got in one tournament (column) of a ranking."""
+
+    entry = models.ForeignKey(RankingEntry, on_delete=models.CASCADE, related_name="scores")
+    column = models.ForeignKey(RankingColumn, on_delete=models.CASCADE, related_name="scores")
+    points = models.DecimalField(_("points"), max_digits=8, decimal_places=2)
+
+    class Meta:
+        unique_together = [("entry", "column")]
+        verbose_name = _("ranking score")
+        verbose_name_plural = _("ranking scores")
+
+    def __str__(self):
+        return f"{self.entry.player} – {self.column}: {self.points}"

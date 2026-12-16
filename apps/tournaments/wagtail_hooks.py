@@ -7,7 +7,7 @@ from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
 
 from apps.players.models import Club, Membership, Player
-from apps.rankings.models import Ranking
+from apps.rankings.models import Ranking, RankingEntry
 from apps.rankings.services import recalculate_all, recalculate_ranking
 
 from .models import Registration, Tournament
@@ -81,11 +81,31 @@ class RankingViewSet(FederationViewSet):
     list_display = ["name", "season", "mode", "is_active", "updated_at"]
 
 
+class RankingEntryViewSet(FederationViewSet):
+    model = RankingEntry
+    icon = "list-ul"
+    menu_label = _("Ranking entries")
+    search_fields = ["player__first_name", "player__last_name"]
+    list_display = ["position", "player", "points", "tournaments_played", "ranking"]
+    list_filter = ["ranking"]
+    list_export = ["ranking", "position", "player", "points", "tournaments_played"]
+    ordering = ["ranking", "position"]
+    list_per_page = 100
+
+
 class FederationGroup(SnippetViewSetGroup):
     menu_label = _("Federation")
     menu_icon = "trophy"
     menu_order = 150
-    items = [TournamentViewSet, RegistrationViewSet, PlayerViewSet, MembershipViewSet, ClubViewSet, RankingViewSet]
+    items = [
+        TournamentViewSet,
+        RegistrationViewSet,
+        PlayerViewSet,
+        MembershipViewSet,
+        ClubViewSet,
+        RankingViewSet,
+        RankingEntryViewSet,
+    ]
 
 
 register_snippet(FederationGroup)

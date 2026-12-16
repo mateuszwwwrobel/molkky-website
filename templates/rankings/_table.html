@@ -2,12 +2,20 @@
 <div class="card overflow-x-auto">
   <table class="table-base">
     <thead>
-      <tr><th class="w-16">#</th><th class="w-14"></th><th>{% translate "Player" %}</th><th>{% translate "Club" %}</th><th class="text-right">{% translate "Tournaments" %}</th><th class="text-right">{% translate "Points" %}</th></tr>
+      <tr>
+        <th class="w-14">#</th>
+        {% if show_movement %}<th class="w-14"></th>{% endif %}
+        <th class="sticky left-0 z-10 bg-white">{% translate "Player" %}</th>
+        {% if not columns %}<th>{% translate "Club" %}</th><th class="text-right">{% translate "Tournaments" %}</th>{% endif %}
+        <th class="text-right">{% translate "Points" %}</th>
+        {% for column in columns %}<th class="whitespace-nowrap px-2 text-right text-xs font-semibold" title="{{ column.title }}">{{ column.code }}</th>{% endfor %}
+      </tr>
     </thead>
     <tbody class="divide-y divide-stone-100">
       {% for e in entries %}
         <tr class="{% if e.position <= 3 %}bg-wood-50/50{% endif %}">
           <td class="font-black tabular-nums {% if e.position <= 3 %}text-wood-700{% endif %}">{{ e.position }}</td>
+          {% if show_movement %}
           <td class="text-xs tabular-nums">
             {% with m=e.movement %}
               {% if m is None %}<span class="badge bg-sky-50 text-sky-700">{% translate "new" %}</span>
@@ -16,13 +24,20 @@
               {% else %}<span class="text-stone-400">–</span>{% endif %}
             {% endwith %}
           </td>
-          <td><a class="font-medium text-stone-900 hover:text-brand-700" href="{{ e.player.get_absolute_url }}">{{ e.player.full_name }}</a></td>
+          {% endif %}
+          <td class="sticky left-0 z-10 whitespace-nowrap {% if e.position <= 3 %}bg-wood-50{% else %}bg-white{% endif %}">
+            <a class="font-medium text-stone-900 hover:text-brand-700" href="{{ e.player.get_absolute_url }}">{{ e.player.full_name }}</a>
+            {% if columns and e.player.club %}<span class="block text-xs text-stone-500">{{ e.player.club }}</span>{% endif %}
+          </td>
+          {% if not columns %}
           <td class="text-stone-500">{% if e.player.club %}<a class="hover:text-brand-700" href="{{ e.player.club.get_absolute_url }}">{{ e.player.club }}</a>{% else %}—{% endif %}</td>
           <td class="text-right tabular-nums">{{ e.tournaments_played }}</td>
+          {% endif %}
           <td class="text-right font-semibold tabular-nums">{{ e.points|floatformat:"-2" }}</td>
+          {% for points in e.column_points %}<td class="px-2 text-right text-sm tabular-nums {% if not points %}text-stone-300{% else %}text-stone-700{% endif %}">{% if points %}{{ points|floatformat:"-2" }}{% else %}·{% endif %}</td>{% endfor %}
         </tr>
       {% empty %}
-        <tr><td colspan="6" class="py-8 text-center text-stone-500">{% translate "No entries." %}</td></tr>
+        <tr><td colspan="{{ columns|length|add:6 }}" class="py-8 text-center text-stone-500">{% translate "No entries." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
