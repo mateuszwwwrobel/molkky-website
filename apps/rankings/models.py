@@ -8,6 +8,8 @@ from wagtail.models import Orderable
 
 from apps.players.models import unique_slug
 
+from .scoring import FORMATS, MULTIPLIERS, places_for_points
+
 
 def validate_points_table(value):
     """Kept for migration 0001 (the provisional points table was replaced by the PFM rules)."""
@@ -106,8 +108,16 @@ class RankingColumn(Orderable):
         related_name="+",
         help_text=_("Empty = imported points, kept as they are."),
     )
+    # For imported columns: the rules the points were given by (lets us show places on player pages).
+    format = models.CharField(_("format"), max_length=20, choices=FORMATS, blank=True)
+    multiplier = models.DecimalField(
+        _("ranking multiplier"), max_digits=4, decimal_places=2, choices=MULTIPLIERS, null=True, blank=True
+    )
 
-    panels = [FieldRowPanel([FieldPanel("code"), FieldPanel("name"), FieldPanel("tournament")])]
+    panels = [
+        FieldRowPanel([FieldPanel("code"), FieldPanel("name"), FieldPanel("tournament")]),
+        FieldRowPanel([FieldPanel("format"), FieldPanel("multiplier")]),
+    ]
 
     class Meta(Orderable.Meta):
         verbose_name = _("ranking column")
@@ -119,6 +129,14 @@ class RankingColumn(Orderable):
     @property
     def title(self):
         return self.name or (str(self.tournament) if self.tournament_id else self.code)
+
+    def places_for(self, points):
+        """(first, last) place that gives these points, or None when the rules are unknown."""
+        tournament_format = self.tournament.format if self.tournament_id else self.format
+        multiplier = self.tournament.ranking_multiplier if self.tournament_id else self.multiplier
+        if not tournament_format or multiplier is None:
+            return None
+        return places_for_points(tournament_format, multiplier, points)
 
 
 class RankingScore(models.Model):

@@ -22,6 +22,7 @@ from apps.players.models import Player
 from apps.tournaments.services import PlayerEntry, players_by_name
 
 from .models import Ranking, RankingColumn, RankingEntry, RankingScore
+from .scoring import detect_rules
 
 
 class RankingImportError(ValueError):
@@ -146,9 +147,14 @@ def import_ranking(table, ranking, *, updated_at=None):
     ranking.entries.all().delete()  # scores go with them
     existing = {c.code: c for c in ranking.columns.filter(tournament__isnull=True)}
     columns = []
-    for order, code in enumerate(table.columns, start=-len(table.columns)):  # before tournament columns
+    for index, code in enumerate(table.columns):
         column = existing.pop(code, None) or RankingColumn(ranking=ranking, code=code)
-        column.sort_order = order
+        column.sort_order = index - len(table.columns)  # before tournament columns
+        rules = detect_rules(row.points[index] for row in table.rows)
+        if rules:
+            column.format, column.multiplier = rules
+        else:
+            warnings.append(f"{code}: could not tell the format and multiplier from the points")
         column.save()
         columns.append(column)
     for leftover in existing.values():

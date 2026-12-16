@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 16:26+0100\n"
+"POT-Creation-Date: 2026-12-16 16:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -197,13 +197,13 @@ msgstr "Rankingi"
 msgid "Clubs"
 msgstr "Kluby"
 
-#: apps/players/models.py:62 apps/rankings/models.py:21
+#: apps/players/models.py:62 apps/rankings/models.py:23
 #: apps/tournaments/models.py:54
 msgid "name"
 msgstr "nazwa"
 
 #: apps/players/models.py:63 apps/players/models.py:105
-#: apps/rankings/models.py:22 apps/tournaments/models.py:55
+#: apps/rankings/models.py:24 apps/tournaments/models.py:55
 msgid "slug"
 msgstr "slug (adres)"
 
@@ -228,7 +228,7 @@ msgstr "członek PFM"
 msgid "logo"
 msgstr "logo"
 
-#: apps/players/models.py:69 apps/rankings/models.py:24
+#: apps/players/models.py:69 apps/rankings/models.py:26
 #: apps/tournaments/models.py:86
 msgid "description"
 msgstr "opis"
@@ -288,7 +288,7 @@ msgid "Membership year"
 msgstr "Rok członkostwa"
 
 #: apps/players/models.py:131 apps/players/models.py:170
-#: apps/rankings/models.py:64
+#: apps/rankings/models.py:66
 msgid "player"
 msgstr "zawodnik"
 
@@ -336,44 +336,44 @@ msgstr "kluby/"
 msgid "clubs/<slug:slug>/"
 msgstr "kluby/<slug:slug>/"
 
-#: apps/rankings/models.py:18
+#: apps/rankings/models.py:20
 msgid "Automatic – PFM rules, from tournament results and imported columns"
 msgstr ""
 "Automatyczny – regulamin PFM, z wyników turniejów i zaimportowanych kolumn"
 
-#: apps/rankings/models.py:19
+#: apps/rankings/models.py:21
 msgid "Manual – entries edited by hand, never recalculated"
 msgstr "Ręczny – pozycje edytowane ręcznie, bez przeliczania"
 
-#: apps/rankings/models.py:23
+#: apps/rankings/models.py:25
 msgid "season"
 msgstr "sezon"
 
-#: apps/rankings/models.py:25
+#: apps/rankings/models.py:27
 msgid "mode"
 msgstr "tryb"
 
-#: apps/rankings/models.py:27
+#: apps/rankings/models.py:29
 msgid "visible on site"
 msgstr "widoczny na stronie"
 
-#: apps/rankings/models.py:28
+#: apps/rankings/models.py:30
 msgid "order"
 msgstr "kolejność"
 
-#: apps/rankings/models.py:29
+#: apps/rankings/models.py:31
 msgid "last updated"
 msgstr "ostatnia aktualizacja"
 
-#: apps/rankings/models.py:37
+#: apps/rankings/models.py:39
 msgid "Tournament columns"
 msgstr "Kolumny turniejów"
 
-#: apps/rankings/models.py:38
+#: apps/rankings/models.py:40
 msgid "Column"
 msgstr "Kolumna"
 
-#: apps/rankings/models.py:39
+#: apps/rankings/models.py:41
 msgid ""
 "Tournaments shown as columns in the ranking table, with the points from "
 "each."
@@ -381,68 +381,80 @@ msgstr ""
 "Turnieje pokazywane jako kolumny tabeli rankingu, z punktami za każdy z "
 "nich."
 
-#: apps/rankings/models.py:46
+#: apps/rankings/models.py:48
 msgid "ranking"
 msgstr "ranking"
 
-#: apps/rankings/models.py:47
+#: apps/rankings/models.py:49
 msgid "rankings"
 msgstr "rankingi"
 
-#: apps/rankings/models.py:66 apps/tournaments/models.py:229
+#: apps/rankings/models.py:68 apps/tournaments/models.py:229
 msgid "position"
 msgstr "miejsce"
 
-#: apps/rankings/models.py:67
+#: apps/rankings/models.py:69
 msgid "previous position"
 msgstr "poprzednie miejsce"
 
-#: apps/rankings/models.py:68 apps/rankings/models.py:128
+#: apps/rankings/models.py:70 apps/rankings/models.py:147
 msgid "points"
 msgstr "punkty"
 
-#: apps/rankings/models.py:69 apps/tournaments/models.py:142
+#: apps/rankings/models.py:71 apps/tournaments/models.py:142
 msgid "tournaments"
 msgstr "turnieje"
 
-#: apps/rankings/models.py:80
+#: apps/rankings/models.py:82
 msgid "ranking entry"
 msgstr "pozycja w rankingu"
 
-#: apps/rankings/models.py:81
+#: apps/rankings/models.py:83
 msgid "ranking entries"
 msgstr "pozycje w rankingu"
 
-#: apps/rankings/models.py:98 apps/tournaments/models.py:75
+#: apps/rankings/models.py:100 apps/tournaments/models.py:75
 msgid "short name"
 msgstr "skrót"
 
-#: apps/rankings/models.py:98
+#: apps/rankings/models.py:100
 msgid "E.g. GP1 2026."
 msgstr "Np. GP1 2026."
 
-#: apps/rankings/models.py:99
+#: apps/rankings/models.py:101
 msgid "full name"
 msgstr "pełna nazwa"
 
-#: apps/rankings/models.py:102 apps/tournaments/models.py:141
+#: apps/rankings/models.py:104 apps/tournaments/models.py:141
 #: apps/tournaments/models.py:261
 msgid "tournament"
 msgstr "turniej"
 
-#: apps/rankings/models.py:112
+#: apps/rankings/models.py:109
+msgid "Empty = imported points, kept as they are."
+msgstr "Puste = punkty zaimportowane, zostają bez zmian."
+
+#: apps/rankings/models.py:112 apps/tournaments/models.py:70
+msgid "format"
+msgstr "format"
+
+#: apps/rankings/models.py:114 apps/tournaments/models.py:78
+msgid "ranking multiplier"
+msgstr "mnożnik rankingowy"
+
+#: apps/rankings/models.py:123
 msgid "ranking column"
 msgstr "kolumna rankingu"
 
-#: apps/rankings/models.py:113
+#: apps/rankings/models.py:124
 msgid "ranking columns"
 msgstr "kolumny rankingu"
 
-#: apps/rankings/models.py:132
+#: apps/rankings/models.py:151
 msgid "ranking score"
 msgstr "punkty w rankingu"
 
-#: apps/rankings/models.py:133
+#: apps/rankings/models.py:152
 msgid "ranking scores"
 msgstr "punkty w rankingu"
 
@@ -461,6 +473,22 @@ msgstr "0,5 – pozostałe otwarte turnieje rankingowe"
 #: apps/rankings/scoring.py:67
 msgid "0.25 – restricted tournaments (mixed, juniors) and local leagues"
 msgstr "0,25 – turnieje z ograniczeniami (miksty, juniorzy) i ligi lokalne"
+
+#: apps/rankings/scoring.py:98 apps/tournaments/models.py:37
+msgid "Singles"
+msgstr "Singiel"
+
+#: apps/rankings/scoring.py:99 apps/tournaments/models.py:38
+msgid "Doubles"
+msgstr "Debel"
+
+#: apps/rankings/scoring.py:100 apps/tournaments/models.py:39
+msgid "Triples"
+msgstr "Trójki"
+
+#: apps/rankings/scoring.py:101 apps/tournaments/models.py:40
+msgid "Teams (4+)"
+msgstr "Drużyny (4+)"
 
 #: apps/tournaments/admin_views.py:32 templates/players/player_detail.html:41
 msgid "Tournament"
@@ -599,22 +627,6 @@ msgstr "Międzynarodowy"
 msgid "Local league"
 msgstr "Liga lokalna"
 
-#: apps/tournaments/models.py:37
-msgid "Singles"
-msgstr "Singiel"
-
-#: apps/tournaments/models.py:38
-msgid "Doubles"
-msgstr "Debel"
-
-#: apps/tournaments/models.py:39
-msgid "Triples"
-msgstr "Trójki"
-
-#: apps/tournaments/models.py:40
-msgid "Teams (4+)"
-msgstr "Drużyny (4+)"
-
 #: apps/tournaments/models.py:43
 msgid "Every player in the team is a member"
 msgstr "Każdy zawodnik drużyny jest członkiem"
@@ -659,10 +671,6 @@ msgstr "organizator"
 msgid "category"
 msgstr "kategoria"
 
-#: apps/tournaments/models.py:70
-msgid "format"
-msgstr "format"
-
 #: apps/tournaments/models.py:72
 msgid "counts towards rankings"
 msgstr "wlicza się do rankingów"
@@ -670,10 +678,6 @@ msgstr "wlicza się do rankingów"
 #: apps/tournaments/models.py:75
 msgid "Column name in the ranking table, e.g. GP1 2026."
 msgstr "Nazwa kolumny w tabeli rankingu, np. GP1 2026."
-
-#: apps/tournaments/models.py:78
-msgid "ranking multiplier"
-msgstr "mnożnik rankingowy"
 
 #: apps/tournaments/models.py:83
 msgid "Multiplies the points for places, according to the tournament's rank."
@@ -1167,9 +1171,23 @@ msgstr "O mnie"
 msgid "Date"
 msgstr "Data"
 
-#: templates/players/player_detail.html:50
+#: templates/players/player_detail.html:41
+msgid "Ranking points"
+msgstr "Punkty rankingowe"
+
+#: templates/players/player_detail.html:65
 msgid "No results yet."
 msgstr "Brak wyników."
+
+#: templates/players/player_detail.html:70
+msgid ""
+"For tournaments imported from the ranking tables, the place is worked out "
+"from the ranking points – where the rules give the same points for several "
+"places, a range is shown."
+msgstr ""
+"Dla turniejów przeniesionych z tabel rankingowych miejsce jest wyliczone z "
+"punktów – gdy regulamin daje te same punkty za kilka miejsc, pokazujemy "
+"przedział."
 
 #: templates/players/player_hidden.html:4
 msgid "This profile is private."

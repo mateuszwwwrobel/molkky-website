@@ -92,3 +92,45 @@ def ranking_points(tournament_format, place, multiplier):
 def tiebreak_key(total, scores):
     """Sort key: more points first, then the best single result, the second best, and so on."""
     return (-total, [-s for s in sorted(scores, reverse=True)])
+
+
+FORMATS = [
+    (SINGLES, _("Singles")),
+    (DOUBLES, _("Doubles")),
+    (TRIPLES, _("Triples")),
+    (TEAMS, _("Teams (4+)")),
+]
+_LAST_LISTED_PLACE = 113  # every place from here on gets the same points
+
+
+def places_for_points(tournament_format, multiplier, points):
+    """Which places give these points: (first, last), last = None when open-ended.
+
+    Returns None when no place gives exactly these points.
+    """
+    places = [p for p in range(1, _LAST_LISTED_PLACE + 1) if ranking_points(tournament_format, p, multiplier) == points]
+    if not places:
+        return None
+    last = None if places[-1] == _LAST_LISTED_PLACE else places[-1]
+    return places[0], last
+
+
+def detect_rules(points):
+    """Guess (format, multiplier) of a tournament from the points its players got.
+
+    The best result is a win, and every value must be possible under the same rules.
+    Returns None when nothing (or more than one combination) fits.
+    """
+    values = {Decimal(p) for p in points if p}
+    if not values:
+        return None
+    best = max(values)
+    fits = []
+    for tournament_format, _label in FORMATS:
+        for multiplier, _label in MULTIPLIERS:
+            if ranking_points(tournament_format, 1, multiplier) != best:
+                continue
+            allowed = {ranking_points(tournament_format, p, multiplier) for p in range(1, _LAST_LISTED_PLACE + 1)}
+            if values <= allowed:
+                fits.append((tournament_format, multiplier))
+    return fits[0] if len(fits) == 1 else None

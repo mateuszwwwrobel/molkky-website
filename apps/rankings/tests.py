@@ -8,7 +8,7 @@ from apps.players.models import Player
 from apps.tournaments.models import Tournament, TournamentResult
 
 from .models import Ranking, RankingColumn, RankingEntry, RankingScore
-from .scoring import base_points, ranking_points, round_points
+from .scoring import base_points, detect_rules, places_for_points, ranking_points, round_points
 from .services import recalculate_ranking
 
 
@@ -29,6 +29,19 @@ class ScoringTableTests(TestCase):
         self.assertEqual(base_points("triples", 38), 1)
         self.assertEqual(base_points("teams", 31), 1)
         self.assertEqual(base_points("singles", 500), 1)
+
+    def test_places_from_points(self):
+        self.assertEqual(places_for_points("singles", Decimal("1.0"), 100), (1, 1))
+        self.assertEqual(places_for_points("singles", Decimal("1.0"), 40), (9, 10))
+        self.assertEqual(places_for_points("doubles", Decimal("1.5"), 83), (3, 3))
+        self.assertEqual(places_for_points("doubles", Decimal("1.0"), 1), (57, None))  # 57th and lower
+        self.assertIsNone(places_for_points("singles", Decimal("1.0"), 7))
+
+    def test_detect_rules(self):
+        self.assertEqual(detect_rules([128, 98, 83, 68]), ("doubles", Decimal("1.50")))  # DHMP
+        self.assertEqual(detect_rules([105, 83, 60]), ("triples", Decimal("1.50")))  # TMP
+        self.assertEqual(detect_rules([16, 11, 9]), ("teams", Decimal("0.25")))  # KMP
+        self.assertIsNone(detect_rules([99, 7]))
 
     def test_halves_round_up(self):
         self.assertEqual(round_points(Decimal("4.5")), 5)
@@ -199,3 +212,18 @@ class RankingImportTests(TestCase):
         self.assertContains(response, "GP1 2026")
         self.assertContains(response, "Jagadish Talkad Subbegowda")
         self.assertNotContains(response, "bg-sky-50")  # no "new" badges without history
+
+    def test_player_page_shows_places_from_imported_points(self):
+        from apps.rankings.importers import import_ranking, parse_table, read_html
+
+        ranking = Ranking(name="PRM", slug="prm")
+        import_ranking(parse_table(read_html(self.HTML)), ranking)
+        # The best result in a column is a win: GP1 tops at 85 → doubles ×1.0, IMP at 100 → singles ×1.0.
+        self.assertEqual(ranking.columns.get(code="GP1 2026").format, "doubles")
+        self.assertEqual(ranking.columns.get(code="IMP 2026").format, "singles")
+        response = self.client.get(Player.objects.get(last_name="Sajkowski").get_absolute_url())
+        self.assertEqual((response.context["tournament_count"], response.context["medals"]), (2, 2))
+        self.assertEqual([(h["code"], h["first"]) for h in response.context["history"]], [("IMP 2026", 1), ("GP1 2026", 1)])
+        response = self.client.get(Player.objects.get(last_name="Talkad Subbegowda").get_absolute_url())
+        self.assertEqual([(h["first"], h["last"]) for h in response.context["history"]], [(9, 10)])  # 40 pts
+        self.assertEqual(response.context["medals"], 0)
