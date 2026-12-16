@@ -67,30 +67,23 @@ timedatectl set-timezone Europe/Warsaw
 hostnamectl set-hostname pfm-web
 ```
 
-### 2b. Twój użytkownik administracyjny (zamiast roota)
+### 2b. Logowanie tylko kluczem SSH
+
+Root może logować się wyłącznie kluczem, a logowanie hasłem jest wyłączone dla wszystkich.
+Najpierw sprawdź, że logujesz się kluczem (`ssh root@172.105.10.20` nie pyta o hasło), dopiero
+potem:
 
 ```bash
-adduser mateusz                       # dowolna nazwa
-usermod -aG sudo mateusz
-# skopiuj klucz SSH roota, żeby logować się kluczem
-rsync --archive --chown=mateusz:mateusz ~/.ssh /home/mateusz
+printf "PermitRootLogin prohibit-password\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n" \
+  > /etc/ssh/sshd_config.d/99-hardening.conf
+sshd -t && systemctl reload ssh
 ```
 
-W **nowym oknie terminala** sprawdź, że działa: `ssh mateusz@172.105.10.20`, potem `sudo whoami`
-(powinno wypisać `root`). Dopiero wtedy wyłącz logowanie roota i hasłem:
-
-```bash
-sudo nano /etc/ssh/sshd_config.d/99-hardening.conf
-```
-
-```
-PermitRootLogin no
-PasswordAuthentication no
-```
-
-```bash
-sudo systemctl restart ssh
-```
+> W razie utraty klucza: panel Linode → serwer → **Launch LISH Console** (tam logowanie hasłem
+> roota działa zawsze).
+>
+> Ostrzeżenia `perl: warning: Setting locale failed` przy poleceniach przez ssh znikną po
+> `locale-gen pl_PL.UTF-8`.
 
 ### 2c. Firewall, automatyczne aktualizacje bezpieczeństwa, fail2ban
 
@@ -229,6 +222,7 @@ source .venv/bin/activate
 python manage.py migrate_all                 # obie bazy + grupa uprawnień "Zarząd PFM"
 python manage.py tailwind build              # buduje assets/css/tailwind.css
 python manage.py collectstatic --noinput     # zbiera statyki do staticfiles/
+mkdir -p media                               # tu trafią zdjęcia wgrane w CMS
 python manage.py check --deploy              # szybki test konfiguracji
 ```
 
@@ -363,7 +357,7 @@ dig +short nowa.molkky.pl      # powinien pokazać IP serwera
 ## 11. HTTPS (Let's Encrypt)
 
 ```bash
-sudo certbot --nginx -d nowa.molkky.pl
+sudo certbot --nginx -d nowa.molkky.pl -m twoj@email.pl --agree-tos --redirect
 ```
 
 Certbot zapyta o e-mail i zgodę na warunki, sam doda certyfikat i przekierowanie HTTP → HTTPS.
@@ -425,8 +419,7 @@ Przywrócenie bazy: `pg_restore --clean -d "$DATABASE_URL" plik.dump`.
 
 > Linode Backups (krok 1) kopiują cały serwer. Te zrzuty pozwalają dodatkowo odtworzyć samą
 > bazę z wybranego dnia. Co jakiś czas skopiuj `~/backups` poza serwer, np. na swój komputer:
-> `rsync -av mateusz@172.105.10.20:/home/pfm/backups/ ./pfm-backups/` (wcześniej
-> `sudo chmod 755 /home/pfm/backups` albo kopiuj jako root).
+> `rsync -av root@172.105.10.20:/home/pfm/backups/ ./pfm-backups/`.
 
 ---
 
