@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with tournament=tournament.name %}Good news: a place has freed up in {{ tournament }} and your team has moved up from the waiting list.{% endblocktranslate %}
+
+{% include "tournaments/email/_details.txt" %}
+{% translate "The organizer will confirm the registration. If you can't come, reply to this e-mail." %}
+
+{% translate "Polish Mölkky Federation" %}
+{% endautoescape %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate %}Grand Prix {{ year }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+{% translate "Rankings" as eyebrow %}{% blocktranslate asvar title %}Grand Prix of Poland {{ year }} – general classification{% endblocktranslate %}
+{% translate "Points for places as in the ranking table for singles. A player who played every round counts the best results without the worst one (crossed out). Equal points: the better best place, then how often it was reached, then the next best place." as intro %}
+{% include "includes/page_header.html" with title=title eyebrow=eyebrow intro=intro %}
+<div class="container-page py-10">
+  {% include "rankings/_nav.html" with active="gp" %}
+  {% if seasons|length > 1 %}
+    <nav class="mt-6 flex flex-wrap gap-2 text-sm" aria-label="{% translate 'Season' %}">
+      {% for season in seasons %}
+        <a href="{% url 'tournaments:grand_prix_season' season %}" class="rounded-md px-3 py-1 font-semibold {% if season == year %}bg-stone-900 text-white{% else %}text-stone-600 hover:bg-stone-100{% endif %}">{{ season }}</a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+  <div class="card mt-6 overflow-x-auto">
+    <table class="table-base">
+      <thead>
+        <tr>
+          <th class="w-14">#</th>
+          <th class="sticky left-0 z-10 bg-white">{% translate "Player" %}</th>
+          <th class="text-right">{% translate "Points" %}</th>
+          {% for t in rounds %}<th class="whitespace-nowrap px-2 text-right text-xs font-semibold"><a class="hover:text-brand-700" href="{{ t.get_absolute_url }}" title="{{ t.name }} · {{ t.city }}">{{ t.series }}</a></th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-stone-100">
+        {% for row in table %}
+          <tr class="{% if row.position <= 3 %}bg-wood-50/50{% endif %}">
+            <td class="font-black tabular-nums {% if row.position <= 3 %}text-wood-700{% endif %}">{{ row.position }}</td>
+            <td class="sticky left-0 z-10 whitespace-nowrap {% if row.position <= 3 %}bg-wood-50{% else %}bg-white{% endif %}">
+              <a class="font-medium text-stone-900 hover:text-brand-700" href="{{ row.player.get_absolute_url }}">{{ row.player.full_name }}</a>
+              {% if row.player.club %}<span class="block text-xs text-stone-500">{{ row.player.club }}</span>{% endif %}
+            </td>
+            <td class="text-right font-bold tabular-nums">{{ row.total }}</td>
+            {% for cell in row.cells %}
+              <td class="px-2 text-right text-sm tabular-nums {% if not cell %}text-stone-300{% elif not cell.2 %}text-stone-400 line-through{% else %}text-stone-700{% endif %}" {% if cell %}title="{% translate 'Place' %} {{ cell.0 }}"{% endif %}>{% if cell %}{{ cell.1 }}{% else %}·{% endif %}</td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

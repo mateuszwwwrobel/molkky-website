@@ -42,7 +42,11 @@ pages, media, site settings and all federation data. Run `python manage.py setup
 Players do not have accounts. Teams register on the tournament page with a public form:
 player names, contact e-mail and consent. Spam is blocked with a honeypot field and a minimum fill time.
 The contact person gets a confirmation e-mail. Names that match exactly one player in the
-register are linked to that player. The board confirms registrations under Federation → Registrations.
+register are linked to that player. The board confirms registrations under Federation → Registrations:
+select registrations and use **Confirm**, **Waiting list** or **Cancel registration** – each sends the team
+an e-mail. Teams on the waiting list don't take places; when a registration is cancelled, the oldest
+waiting teams move up to the free places and get an e-mail. `REGISTRATION_REPLY_TO` (the organizers'
+mailbox, for replies) and `REGISTRATION_NOTIFY_EMAILS` (new-registration notices) are set in `.env`.
 
 ## Federation membership and early registration
 
@@ -99,10 +103,15 @@ A ranking table has one column per tournament (`RankingColumn`):
   unlinking the tournament removes it.
 - **Imported columns** have no tournament and keep their points, e.g. history taken from the old site.
 
-For the rolling Polish Ranking, delete the previous edition's column in the CMS when a new
-edition is entered (Federation → Rankings → Tournament columns).
+**Rolling ranking** (`Ranking.is_rolling`, on for the PRM; see `apps/rankings/rolling.py`):
+a tournament with a *cycle* (`Tournament.series`, e.g. GP1, IMP) counts until the next edition
+of the cycle has results; without a next edition in the calendar it drops a year after it was played.
+Tournaments without a cycle count for one year. Imported columns carry their own date and cycle.
+Dropped columns are hidden from the table and not counted, but their points stay for the players'
+history. Checked against the 44 published PRM tables from 2023–2026. Run
+`python manage.py recalculate_rankings` daily (cron), so tournaments drop out on time.
 
-**Entering results:** CMS → Federation → Import results, or "Import results (Excel)" on a
+**Entering results** (step-by-step guide for the board, in Polish: [WYNIKI.md](WYNIKI.md))**:** CMS → Federation → Import results, or "Import results (Excel)" on a
 tournament in the list. Upload an .xlsx file with `Place | Team name | Player 1 | Player 2 …`
 (a template can be downloaded there). The preview shows the points and which players are new,
 with suggestions for typos. Confirming replaces the tournament's results and recalculates the rankings.
@@ -121,6 +130,37 @@ python manage.py import_ranking https://molkky.pl/polski-ranking-molkky/ \
 python manage.py import_ranking https://molkky.pl/ranking-road-to-masters-2026/ \
     --name "Road to Masters 2026" --slug road-to-masters-2026 --season 2026 --order 1
 ```
+
+### History from the old site
+
+```bash
+python manage.py import_history [--dir FOLDER] [--dry-run]   # tournaments since 2018, results, clubs
+python manage.py import_events                                # upcoming tournaments from the molkky.pl calendar
+```
+
+`import_history` (`apps/tournaments/history_import.py`) downloads the Mölkkoteka match databases,
+the PRM history (`PRM.xlsx`) and the "Wyniki" page from molkky.pl. Tournaments come from the
+match data (date, city, surface, format); podiums from the final and the 3rd-place match; other
+places from the ranking points (a range where the rules give equal points; tournaments from before
+the 2026 points table are ranked by the order of points). Clubs are the KMP teams, and every player
+gets the latest club known. Ranking columns imported earlier are linked to the new tournaments;
+the command stops without saving if that would change any ranking. Running it again updates the
+same tournaments (matched by short name) and replaces their results. It also fills in the simple match
+statistics on player pages (singles and team wins, sets) from the Mölkkoteka match databases.
+
+```bash
+python manage.py setup_molkkoteka [--dir FOLDER]   # Mölkkoteka page + its three Excel files in Documents
+python manage.py import_news [--remove-demo]       # news from molkky.pl, pictures copied to Images
+```
+
+The **Mölkkoteka** (`apps/content/molkkoteka/app.html`) is the statistics app from the old site, served
+by the Mölkkoteka page. To update its data, upload new `baza_singlowa.xlsx` / `baza_druzynowa.xlsx` /
+`PRM.xlsx` to Documents and choose them on the page. Player pages link to their Mölkkoteka profile.
+
+The **medal table** (`/turnieje/medale/`) counts exact places 1–3 (not shared places); the **Grand Prix
+classification** (`/turnieje/grand-prix/`) follows the GP rules (singles points table ×1, the worst
+round dropped for players who played all rounds of a season of five or more, tie-break by best places).
+Both are in the rankings navigation.
 
 ## Translations
 

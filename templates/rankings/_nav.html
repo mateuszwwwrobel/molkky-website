@@ -1,0 +1,8 @@
+{% load i18n %}
+<nav class="flex flex-wrap gap-2">
+  {% for r in rankings %}
+    <a href="{{ r.get_absolute_url }}" class="rounded-full px-4 py-1.5 text-sm font-medium {% if r.pk == ranking.pk %}bg-brand-600 text-white{% else %}bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-50{% endif %}">{{ r.name }}</a>
+  {% endfor %}
+  <a href="{% url 'tournaments:grand_prix' %}" class="rounded-full px-4 py-1.5 text-sm font-medium {% if active == 'gp' %}bg-brand-600 text-white{% else %}bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-50{% endif %}">{% translate "Grand Prix classification" %}</a>
+  <a href="{% url 'tournaments:medals' %}" class="rounded-full px-4 py-1.5 text-sm font-medium {% if active == 'medals' %}bg-brand-600 text-white{% else %}bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-50{% endif %}">{% translate "Medal table" %}</a>
+</nav>

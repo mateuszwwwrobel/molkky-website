@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Medal table" %}{% endblock %}
+{% block content %}
+{% translate "Rankings" as eyebrow %}{% translate "Medal table" as title %}
+{% translate "Podium places of the players in tournaments of the Polish Mölkky Federation – in team tournaments every player of the team gets the medal." as intro %}
+{% include "includes/page_header.html" with title=title eyebrow=eyebrow intro=intro %}
+<div class="container-page py-10">
+  {% include "rankings/_nav.html" with active="medals" %}
+  <form class="mt-6 flex flex-wrap gap-3" hx-get="{% url 'tournaments:medals' %}" hx-target="#medal-table" hx-push-url="true" hx-trigger="change">
+    <select name="rodzaj" class="form-input sm:max-w-xs" aria-label="{% translate 'Tournaments' %}">
+      {% for value, label in kinds %}<option value="{{ value }}" {% if value == kind %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="format" class="form-input sm:max-w-xs" aria-label="{% translate 'Format' %}">
+      {% for value, label in formats %}<option value="{{ value }}" {% if value == fmt %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn-primary">{% translate "Filter" %}</button></noscript>
+  </form>
+  <div id="medal-table" class="mt-6">{% include "tournaments/_medal_table.html" %}</div>
+</div>
+{% endblock %}

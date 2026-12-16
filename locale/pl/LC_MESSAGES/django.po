@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 16:46+0100\n"
+"POT-Creation-Date: 2026-12-16 22:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -86,73 +86,94 @@ msgstr "Obraz"
 msgid "Video / embed"
 msgstr "Wideo / osadzenie"
 
-#: apps/content/models.py:21
+#: apps/content/models.py:22
 msgid "hero title"
 msgstr "tytuł baneru"
 
-#: apps/content/models.py:22
+#: apps/content/models.py:23
 msgid "hero text"
 msgstr "tekst baneru"
 
-#: apps/content/models.py:25
+#: apps/content/models.py:26
 msgid "hero image"
 msgstr "zdjęcie baneru"
 
-#: apps/content/models.py:31 apps/content/models.py:62
-#: apps/content/models.py:95
+#: apps/content/models.py:32 apps/content/models.py:63
+#: apps/content/models.py:103
 msgid "content"
 msgstr "treść"
 
-#: apps/content/models.py:42
+#: apps/content/models.py:43
 msgid "home page"
 msgstr "strona główna"
 
-#: apps/content/models.py:61 apps/content/models.py:73
-#: apps/content/models.py:91 apps/content/models.py:118
+#: apps/content/models.py:62 apps/content/models.py:74
+#: apps/content/models.py:99 apps/content/models.py:126
+#: apps/content/models.py:157
 msgid "intro"
 msgstr "wstęp"
 
-#: apps/content/models.py:69
+#: apps/content/models.py:70
 msgid "standard page"
 msgstr "strona standardowa"
 
-#: apps/content/models.py:80
+#: apps/content/models.py:81
 msgid "news list"
 msgstr "lista aktualności"
 
-#: apps/content/models.py:90
+#: apps/content/models.py:98
 msgid "date"
 msgstr "data"
 
-#: apps/content/models.py:93 apps/tournaments/models.py:85
+#: apps/content/models.py:101 apps/tournaments/models.py:94
 msgid "image"
 msgstr "zdjęcie"
 
-#: apps/content/models.py:108
+#: apps/content/models.py:116
 msgid "news article"
 msgstr "aktualność"
 
-#: apps/content/models.py:119
+#: apps/content/models.py:127
 msgid "thank you text"
 msgstr "tekst podziękowania"
 
-#: apps/content/models.py:124
+#: apps/content/models.py:132
 msgid "Form fields"
 msgstr "Pola formularza"
 
-#: apps/content/models.py:128
+#: apps/content/models.py:136
 msgid "E-mail"
 msgstr "E-mail"
 
-#: apps/content/models.py:134
+#: apps/content/models.py:142
 msgid "contact page"
 msgstr "strona kontaktowa"
+
+#: apps/content/models.py:158
+msgid "singles matches (baza_singlowa.xlsx)"
+msgstr "mecze singlowe (baza_singlowa.xlsx)"
+
+#: apps/content/models.py:159
+msgid "team matches (baza_druzynowa.xlsx)"
+msgstr "mecze drużynowe (baza_druzynowa.xlsx)"
+
+#: apps/content/models.py:160
+msgid "ranking history (PRM.xlsx)"
+msgstr "historia rankingu (PRM.xlsx)"
+
+#: apps/content/models.py:166
+msgid "Data files"
+msgstr "Pliki z danymi"
+
+#: apps/content/models.py:173
+msgid "Mölkkoteka"
+msgstr "Mölkkoteka"
 
 #: apps/core/models.py:11
 msgid "organization name"
 msgstr "nazwa organizacji"
 
-#: apps/core/models.py:12 apps/tournaments/models.py:264
+#: apps/core/models.py:12 apps/tournaments/models.py:285
 msgid "contact e-mail"
 msgstr "e-mail kontaktowy"
 
@@ -165,7 +186,8 @@ msgid "address"
 msgstr "adres"
 
 #: apps/core/models.py:24 apps/players/models.py:80
-#: apps/tournaments/models.py:277 templates/includes/footer.html:19
+#: apps/tournaments/models.py:298 templates/includes/footer.html:19
+#: templates/tournaments/email/registration_new_admin.txt:5
 msgid "Contact"
 msgstr "Kontakt"
 
@@ -177,21 +199,22 @@ msgstr "Media społecznościowe"
 msgid "site settings"
 msgstr "ustawienia strony"
 
-#: apps/core/templatetags/site_tags.py:30 apps/tournaments/wagtail_hooks.py:31
+#: apps/core/templatetags/site_tags.py:30 apps/tournaments/wagtail_hooks.py:32
 #: templates/includes/footer.html:12 templates/players/player_detail.html:25
 #: templates/rankings/_table.html:9 templates/tournaments/list.html:3
-#: templates/tournaments/list.html:5
+#: templates/tournaments/list.html:5 templates/tournaments/medals.html:11
 msgid "Tournaments"
 msgstr "Turnieje"
 
-#: apps/core/templatetags/site_tags.py:31 apps/tournaments/models.py:121
-#: apps/tournaments/wagtail_hooks.py:85 templates/includes/footer.html:13
+#: apps/core/templatetags/site_tags.py:31 apps/tournaments/models.py:130
+#: apps/tournaments/wagtail_hooks.py:86 templates/includes/footer.html:13
 #: templates/rankings/detail.html:3 templates/rankings/detail.html:5
 #: templates/tournaments/admin/results_preview.html:8
+#: templates/tournaments/grand_prix.html:5 templates/tournaments/medals.html:5
 msgid "Rankings"
 msgstr "Rankingi"
 
-#: apps/core/templatetags/site_tags.py:32 apps/tournaments/wagtail_hooks.py:76
+#: apps/core/templatetags/site_tags.py:32 apps/tournaments/wagtail_hooks.py:77
 #: templates/content/home_page.html:92 templates/includes/footer.html:15
 #: templates/players/club_list.html:3 templates/players/club_list.html:5
 msgid "Clubs"
@@ -229,7 +252,7 @@ msgid "logo"
 msgstr "logo"
 
 #: apps/players/models.py:69 apps/rankings/models.py:26
-#: apps/tournaments/models.py:86
+#: apps/tournaments/models.py:95
 msgid "description"
 msgstr "opis"
 
@@ -242,7 +265,7 @@ msgid "e-mail"
 msgstr "e-mail"
 
 #: apps/players/models.py:85 apps/players/models.py:107
-#: apps/tournaments/models.py:304
+#: apps/tournaments/models.py:325
 msgid "club"
 msgstr "klub"
 
@@ -250,11 +273,11 @@ msgstr "klub"
 msgid "clubs"
 msgstr "kluby"
 
-#: apps/players/models.py:103 apps/tournaments/models.py:302
+#: apps/players/models.py:103 apps/tournaments/models.py:323
 msgid "first name"
 msgstr "imię"
 
-#: apps/players/models.py:104 apps/tournaments/models.py:303
+#: apps/players/models.py:104 apps/tournaments/models.py:324
 msgid "last name"
 msgstr "nazwisko"
 
@@ -288,11 +311,11 @@ msgid "Membership year"
 msgstr "Rok członkostwa"
 
 #: apps/players/models.py:131 apps/players/models.py:170
-#: apps/rankings/models.py:66
+#: apps/rankings/models.py:74 apps/rankings/models.py:174
 msgid "player"
 msgstr "zawodnik"
 
-#: apps/players/models.py:132 apps/tournaments/models.py:231
+#: apps/players/models.py:132 apps/tournaments/models.py:244
 msgid "players"
 msgstr "zawodnicy"
 
@@ -319,6 +342,10 @@ msgstr "członkostwo"
 #: apps/players/models.py:187
 msgid "memberships"
 msgstr "członkostwa"
+
+#: apps/players/models.py:210 apps/players/models.py:211
+msgid "match statistics"
+msgstr "statystyki meczowe"
 
 #: apps/players/urls.py:9
 msgid "players/"
@@ -354,26 +381,40 @@ msgid "mode"
 msgstr "tryb"
 
 #: apps/rankings/models.py:29
+msgid "rolling ranking"
+msgstr "ranking kroczący"
+
+#: apps/rankings/models.py:32
+msgid ""
+"Old tournaments drop out: a cyclic tournament when its next edition is "
+"played, others a year after they were played (like the PRM). Off = a season "
+"ranking, all columns count."
+msgstr ""
+"Stare turnieje wypadają: cykliczny – gdy zostanie rozegrana jego kolejna "
+"edycja, pozostałe – rok po rozegraniu (jak w PRM). Wyłączone = ranking "
+"sezonowy, liczą się wszystkie kolumny."
+
+#: apps/rankings/models.py:37
 msgid "visible on site"
 msgstr "widoczny na stronie"
 
-#: apps/rankings/models.py:30
+#: apps/rankings/models.py:38
 msgid "order"
 msgstr "kolejność"
 
-#: apps/rankings/models.py:31
+#: apps/rankings/models.py:39
 msgid "last updated"
 msgstr "ostatnia aktualizacja"
 
-#: apps/rankings/models.py:39
+#: apps/rankings/models.py:47
 msgid "Tournament columns"
 msgstr "Kolumny turniejów"
 
-#: apps/rankings/models.py:40
+#: apps/rankings/models.py:48
 msgid "Column"
 msgstr "Kolumna"
 
-#: apps/rankings/models.py:41
+#: apps/rankings/models.py:49
 msgid ""
 "Tournaments shown as columns in the ranking table, with the points from "
 "each."
@@ -381,80 +422,100 @@ msgstr ""
 "Turnieje pokazywane jako kolumny tabeli rankingu, z punktami za każdy z "
 "nich."
 
-#: apps/rankings/models.py:48
+#: apps/rankings/models.py:56
 msgid "ranking"
 msgstr "ranking"
 
-#: apps/rankings/models.py:49
+#: apps/rankings/models.py:57
 msgid "rankings"
 msgstr "rankingi"
 
-#: apps/rankings/models.py:68 apps/tournaments/models.py:229
+#: apps/rankings/models.py:76 apps/tournaments/models.py:239
 msgid "position"
 msgstr "miejsce"
 
-#: apps/rankings/models.py:69
+#: apps/rankings/models.py:77
 msgid "previous position"
 msgstr "poprzednie miejsce"
 
-#: apps/rankings/models.py:70 apps/rankings/models.py:147
+#: apps/rankings/models.py:78 apps/rankings/models.py:177
 msgid "points"
 msgstr "punkty"
 
-#: apps/rankings/models.py:71 apps/tournaments/models.py:142
+#: apps/rankings/models.py:79 apps/tournaments/models.py:151
 msgid "tournaments"
 msgstr "turnieje"
 
-#: apps/rankings/models.py:82
+#: apps/rankings/models.py:90
 msgid "ranking entry"
 msgstr "pozycja w rankingu"
 
-#: apps/rankings/models.py:83
+#: apps/rankings/models.py:91
 msgid "ranking entries"
 msgstr "pozycje w rankingu"
 
-#: apps/rankings/models.py:100 apps/tournaments/models.py:75
+#: apps/rankings/models.py:108 apps/tournaments/models.py:75
 msgid "short name"
 msgstr "skrót"
 
-#: apps/rankings/models.py:100
+#: apps/rankings/models.py:108
 msgid "E.g. GP1 2026."
 msgstr "Np. GP1 2026."
 
-#: apps/rankings/models.py:101
+#: apps/rankings/models.py:109
 msgid "full name"
 msgstr "pełna nazwa"
 
-#: apps/rankings/models.py:104 apps/tournaments/models.py:141
-#: apps/tournaments/models.py:261
+#: apps/rankings/models.py:112 apps/tournaments/models.py:150
+#: apps/tournaments/models.py:282
 msgid "tournament"
 msgstr "turniej"
 
-#: apps/rankings/models.py:109
+#: apps/rankings/models.py:117
 msgid "Empty = imported points, kept as they are."
 msgstr "Puste = punkty zaimportowane, zostają bez zmian."
 
-#: apps/rankings/models.py:112 apps/tournaments/models.py:70
+#: apps/rankings/models.py:120
+msgid "played on"
+msgstr "data rozegrania"
+
+#: apps/rankings/models.py:121 apps/tournaments/models.py:78
+msgid "cycle"
+msgstr "cykl"
+
+#: apps/rankings/models.py:121
+msgid "E.g. GP1 – see the tournament form."
+msgstr "Np. GP1 – patrz formularz turnieju."
+
+#: apps/rankings/models.py:123
+msgid "counts"
+msgstr "liczy się"
+
+#: apps/rankings/models.py:123
+msgid "False = dropped out of the rolling ranking."
+msgstr "Nie = turniej wypadł z rankingu kroczącego."
+
+#: apps/rankings/models.py:126 apps/tournaments/models.py:70
 msgid "format"
 msgstr "format"
 
-#: apps/rankings/models.py:114 apps/tournaments/models.py:78
+#: apps/rankings/models.py:128 apps/tournaments/models.py:87
 msgid "ranking multiplier"
 msgstr "mnożnik rankingowy"
 
-#: apps/rankings/models.py:123
+#: apps/rankings/models.py:137
 msgid "ranking column"
 msgstr "kolumna rankingu"
 
-#: apps/rankings/models.py:124
+#: apps/rankings/models.py:138
 msgid "ranking columns"
 msgstr "kolumny rankingu"
 
-#: apps/rankings/models.py:151
+#: apps/rankings/models.py:181
 msgid "ranking score"
 msgstr "punkty w rankingu"
 
-#: apps/rankings/models.py:152
+#: apps/rankings/models.py:182
 msgid "ranking scores"
 msgstr "punkty w rankingu"
 
@@ -475,6 +536,7 @@ msgid "0.25 – restricted tournaments (mixed, juniors) and local leagues"
 msgstr "0,25 – turnieje z ograniczeniami (miksty, juniorzy) i ligi lokalne"
 
 #: apps/rankings/scoring.py:98 apps/tournaments/models.py:37
+#: apps/tournaments/views.py:127 templates/players/player_detail.html:35
 msgid "Singles"
 msgstr "Singiel"
 
@@ -490,7 +552,7 @@ msgstr "Trójki"
 msgid "Teams (4+)"
 msgstr "Drużyny (4+)"
 
-#: apps/tournaments/admin_views.py:32 templates/players/player_detail.html:41
+#: apps/tournaments/admin_views.py:32 templates/players/player_detail.html:67
 msgid "Tournament"
 msgstr "Turniej"
 
@@ -498,7 +560,7 @@ msgstr "Turniej"
 msgid "Excel file (.xlsx)"
 msgstr "Plik Excel (.xlsx)"
 
-#: apps/tournaments/admin_views.py:47 apps/tournaments/wagtail_hooks.py:112
+#: apps/tournaments/admin_views.py:47 apps/tournaments/wagtail_hooks.py:113
 msgid "Import results"
 msgstr "Import wyników"
 
@@ -514,6 +576,62 @@ msgid ""
 msgstr ""
 "Zapisano wyniki turnieju „%(tournament)s”: miejsc: %(rows)s, nowych "
 "zawodników: %(new)s. Rankingi przeliczone."
+
+#: apps/tournaments/bulk_actions.py:31
+#, python-format
+msgid "%(count)d registration changed, e-mail sent."
+msgid_plural "%(count)d registrations changed, e-mails sent."
+msgstr[0] "Zmieniono %(count)d zgłoszenie, wysłano e-mail."
+msgstr[1] "Zmieniono %(count)d zgłoszenia, wysłano e-maile."
+msgstr[2] "Zmieniono %(count)d zgłoszeń, wysłano e-maile."
+
+#: apps/tournaments/bulk_actions.py:37
+#, python-format
+msgid "%(count)d team moved up from the waiting list."
+msgid_plural "%(count)d teams moved up from the waiting list."
+msgstr[0] "%(count)d drużyna weszła z listy rezerwowej."
+msgstr[1] "%(count)d drużyny weszły z listy rezerwowej."
+msgstr[2] "%(count)d drużyn weszło z listy rezerwowej."
+
+#: apps/tournaments/bulk_actions.py:45
+msgid "Confirm"
+msgstr "Potwierdź"
+
+#: apps/tournaments/bulk_actions.py:47
+msgid "Confirm the selected registrations"
+msgstr "Potwierdź zaznaczone zgłoszenia"
+
+#: apps/tournaments/bulk_actions.py:50
+msgid "Confirm these registrations? The teams get an e-mail."
+msgstr "Potwierdzić te zgłoszenia? Drużyny dostaną e-mail."
+
+#: apps/tournaments/bulk_actions.py:54 apps/tournaments/models.py:276
+msgid "Waiting list"
+msgstr "Lista rezerwowa"
+
+#: apps/tournaments/bulk_actions.py:56
+msgid "Move the selected registrations to the waiting list"
+msgstr "Przenieś zaznaczone zgłoszenia na listę rezerwową"
+
+#: apps/tournaments/bulk_actions.py:59
+msgid "Move these registrations to the waiting list? The teams get an e-mail."
+msgstr "Przenieść te zgłoszenia na listę rezerwową? Drużyny dostaną e-mail."
+
+#: apps/tournaments/bulk_actions.py:63
+msgid "Cancel registration"
+msgstr "Anuluj zgłoszenie"
+
+#: apps/tournaments/bulk_actions.py:65
+msgid "Cancel the selected registrations"
+msgstr "Anuluj zaznaczone zgłoszenia"
+
+#: apps/tournaments/bulk_actions.py:70
+msgid ""
+"Cancel these registrations? The teams get an e-mail, and teams from the "
+"waiting list move up to the free places."
+msgstr ""
+"Anulować te zgłoszenia? Drużyny dostaną e-mail, a na zwolnione miejsca wejdą"
+" drużyny z listy rezerwowej."
 
 #: apps/tournaments/forms.py:15
 msgid "Upcoming"
@@ -548,7 +666,7 @@ msgstr "Rok"
 msgid "All years"
 msgstr "Wszystkie lata"
 
-#: apps/tournaments/forms.py:32 apps/tournaments/results_import.py:202
+#: apps/tournaments/forms.py:32 apps/tournaments/results_import.py:211
 msgid "Team name"
 msgstr "Nazwa drużyny"
 
@@ -679,177 +797,195 @@ msgstr "wlicza się do rankingów"
 msgid "Column name in the ranking table, e.g. GP1 2026."
 msgstr "Nazwa kolumny w tabeli rankingu, np. GP1 2026."
 
-#: apps/tournaments/models.py:83
+#: apps/tournaments/models.py:82
+msgid ""
+"For tournaments played every year, e.g. GP1, IMP, DHMP, MM. In the rolling "
+"ranking a new edition replaces the previous one. Empty = a one-off "
+"tournament, it counts for a year."
+msgstr ""
+"Dla turniejów rozgrywanych co roku, np. GP1, IMP, DHMP, MM. W rankingu "
+"kroczącym nowa edycja zastępuje poprzednią. Puste = turniej jednorazowy, "
+"liczy się przez rok."
+
+#: apps/tournaments/models.py:92
 msgid "Multiplies the points for places, according to the tournament's rank."
 msgstr "Mnoży punkty za miejsca, zależnie od rangi turnieju (regulamin PFM)."
 
-#: apps/tournaments/models.py:87
+#: apps/tournaments/models.py:96
 msgid "entry fee"
 msgstr "wpisowe"
 
-#: apps/tournaments/models.py:89
+#: apps/tournaments/models.py:98
 msgid "online registration open"
 msgstr "zapisy online otwarte"
 
-#: apps/tournaments/models.py:91
+#: apps/tournaments/models.py:100
 msgid "registration for members opens"
 msgstr "zapisy dla członków od"
 
-#: apps/tournaments/models.py:94
+#: apps/tournaments/models.py:103
 msgid ""
 "Early registration for PFM members with a paid membership for the tournament"
 " year."
 msgstr ""
 "Wcześniejsze zapisy dla członków PFM z opłaconą składką na rok turnieju."
 
-#: apps/tournaments/models.py:97
+#: apps/tournaments/models.py:106
 msgid "registration for everyone opens"
 msgstr "zapisy dla wszystkich od"
 
-#: apps/tournaments/models.py:97
+#: apps/tournaments/models.py:106
 msgid "Empty = right away."
 msgstr "Puste = od razu."
 
-#: apps/tournaments/models.py:100
+#: apps/tournaments/models.py:109
 msgid "early registration rule"
 msgstr "zasada wczesnych zapisów"
 
-#: apps/tournaments/models.py:102
+#: apps/tournaments/models.py:111
 msgid "registration deadline"
 msgstr "termin zapisów"
 
-#: apps/tournaments/models.py:103
+#: apps/tournaments/models.py:112
 msgid "team limit"
 msgstr "limit drużyn"
 
-#: apps/tournaments/models.py:105
+#: apps/tournaments/models.py:114
 msgid "published"
 msgstr "opublikowany"
 
-#: apps/tournaments/models.py:117 apps/tournaments/results_import.py:202
-#: templates/players/player_detail.html:41
+#: apps/tournaments/models.py:126 apps/tournaments/results_import.py:211
+#: templates/players/player_detail.html:67
 #: templates/tournaments/admin/results_preview.html:25
 #: templates/tournaments/detail.html:16
-#: templates/tournaments/email/registration_received.txt:6
+#: templates/tournaments/email/_details.txt:4
+#: templates/tournaments/grand_prix.html:37
 msgid "Place"
 msgstr "Miejsce"
 
-#: apps/tournaments/models.py:133 templates/tournaments/detail.html:81
+#: apps/tournaments/models.py:142 templates/tournaments/detail.html:81
 msgid "Registration"
 msgstr "Zapisy"
 
-#: apps/tournaments/models.py:135 apps/tournaments/results_import.py:201
-#: templates/players/player_detail.html:38
+#: apps/tournaments/models.py:144 apps/tournaments/results_import.py:210
+#: templates/players/player_detail.html:64
 #: templates/tournaments/detail.html:29
 msgid "Results"
 msgstr "Wyniki"
 
-#: apps/tournaments/models.py:135
+#: apps/tournaments/models.py:144
 msgid "Result"
 msgstr "Wynik"
 
-#: apps/tournaments/models.py:160
+#: apps/tournaments/models.py:170
 msgid "Set when registration opens for everyone, after the members' window."
 msgstr ""
 "Ustaw, kiedy zapisy otwierają się dla wszystkich (po zapisach dla członków)."
 
-#: apps/tournaments/models.py:164
+#: apps/tournaments/models.py:174
 msgid "Members' registration must open before everyone's."
 msgstr "Zapisy dla członków muszą ruszyć przed zapisami dla wszystkich."
 
-#: apps/tournaments/models.py:230 apps/tournaments/models.py:263
+#: apps/tournaments/models.py:241
+msgid "to position"
+msgstr "do miejsca"
+
+#: apps/tournaments/models.py:241
+msgid "For shared places, e.g. 5–8. Empty = one place."
+msgstr "Dla miejsc ex aequo, np. 5–8. Puste = jedno miejsce."
+
+#: apps/tournaments/models.py:243 apps/tournaments/models.py:284
 msgid "team name"
 msgstr "nazwa drużyny"
 
-#: apps/tournaments/models.py:240
+#: apps/tournaments/models.py:253
 msgid "result"
 msgstr "wynik"
 
-#: apps/tournaments/models.py:241
+#: apps/tournaments/models.py:254
 msgid "results"
 msgstr "wyniki"
 
-#: apps/tournaments/models.py:255
+#: apps/tournaments/models.py:274
 msgid "Pending"
 msgstr "Oczekuje"
 
-#: apps/tournaments/models.py:256
+#: apps/tournaments/models.py:275
 msgid "Confirmed"
 msgstr "Potwierdzone"
 
-#: apps/tournaments/models.py:257
-msgid "Waiting list"
-msgstr "Lista rezerwowa"
-
-#: apps/tournaments/models.py:258
+#: apps/tournaments/models.py:277
 msgid "Cancelled"
 msgstr "Anulowane"
 
-#: apps/tournaments/models.py:265
+#: apps/tournaments/models.py:286
 msgid "contact phone"
 msgstr "telefon kontaktowy"
 
-#: apps/tournaments/models.py:266
+#: apps/tournaments/models.py:287
 msgid "note for the organizer"
 msgstr "uwagi dla organizatora"
 
-#: apps/tournaments/models.py:267
+#: apps/tournaments/models.py:288
 msgid "status"
 msgstr "status"
 
-#: apps/tournaments/models.py:269
+#: apps/tournaments/models.py:290
 msgid "members' early registration"
 msgstr "wczesny zapis członków"
 
-#: apps/tournaments/models.py:269
+#: apps/tournaments/models.py:290
 msgid "Submitted during the members-only window."
 msgstr "Zgłoszone w czasie zapisów tylko dla członków."
 
-#: apps/tournaments/models.py:271
+#: apps/tournaments/models.py:292
 msgid "registered at"
 msgstr "data zgłoszenia"
 
-#: apps/tournaments/models.py:276 apps/tournaments/wagtail_hooks.py:55
+#: apps/tournaments/models.py:297 apps/tournaments/wagtail_hooks.py:56
 #: templates/includes/footer.html:14 templates/players/club_detail.html:24
 #: templates/players/player_list.html:3 templates/players/player_list.html:5
 #: templates/tournaments/_registration.html:30
 #: templates/tournaments/admin/results_preview.html:25
 #: templates/tournaments/detail.html:32
-#: templates/tournaments/email/registration_received.txt:4
+#: templates/tournaments/email/_details.txt:2
+#: templates/tournaments/email/registration_new_admin.txt:4
 msgid "Players"
 msgstr "Zawodnicy"
 
-#: apps/tournaments/models.py:276 templates/rankings/_table.html:8
+#: apps/tournaments/models.py:297 templates/rankings/_table.html:8
+#: templates/tournaments/_medal_table.html:7
+#: templates/tournaments/grand_prix.html:22
 msgid "Player"
 msgstr "Zawodnik"
 
-#: apps/tournaments/models.py:283
+#: apps/tournaments/models.py:304
 msgid "registration"
 msgstr "zgłoszenie"
 
-#: apps/tournaments/models.py:284
+#: apps/tournaments/models.py:305
 msgid "registrations"
 msgstr "zgłoszenia"
 
-#: apps/tournaments/models.py:307
+#: apps/tournaments/models.py:328
 msgid "player in the register"
 msgstr "zawodnik w rejestrze"
 
-#: apps/tournaments/models.py:312
+#: apps/tournaments/models.py:333
 msgid "Filled in automatically when the name matches exactly one player."
 msgstr ""
 "Uzupełniane automatycznie, gdy imię i nazwisko pasuje do dokładnie jednego "
 "zawodnika."
 
-#: apps/tournaments/models.py:321
+#: apps/tournaments/models.py:342
 msgid "registered player"
 msgstr "zgłoszony zawodnik"
 
-#: apps/tournaments/models.py:322
+#: apps/tournaments/models.py:343
 msgid "registered players"
 msgstr "zgłoszeni zawodnicy"
 
-#: apps/tournaments/results_import.py:65
+#: apps/tournaments/results_import.py:66
 msgid ""
 "Could not find the header row. The first row should contain: Place, Team "
 "name, Player 1, Player 2…"
@@ -857,30 +993,30 @@ msgstr ""
 "Nie znaleziono wiersza nagłówków. Pierwszy wiersz powinien zawierać: "
 "Miejsce, Nazwa drużyny, Zawodnik 1, Zawodnik 2…"
 
-#: apps/tournaments/results_import.py:73
+#: apps/tournaments/results_import.py:74
 #, python-format
 msgid "Row %(line)s: the place is not a number: “%(value)s”."
 msgstr "Wiersz %(line)s: miejsce nie jest liczbą: „%(value)s”."
 
-#: apps/tournaments/results_import.py:82
+#: apps/tournaments/results_import.py:85
 msgid "This is not an Excel (.xlsx) file."
 msgstr "To nie jest plik Excel (.xlsx)."
 
-#: apps/tournaments/results_import.py:96
+#: apps/tournaments/results_import.py:99
 #, python-format
 msgid "Row %(line)s: no players."
 msgstr "Wiersz %(line)s: brak zawodników."
 
-#: apps/tournaments/results_import.py:99
+#: apps/tournaments/results_import.py:103
 msgid "The file has no results."
 msgstr "W pliku nie ma wyników."
 
-#: apps/tournaments/results_import.py:140
+#: apps/tournaments/results_import.py:145
 #, python-format
 msgid "“%(name)s”: give the first and last name."
 msgstr "„%(name)s”: podaj imię i nazwisko."
 
-#: apps/tournaments/results_import.py:143
+#: apps/tournaments/results_import.py:148
 #, python-format
 msgid ""
 "“%(name)s”: %(count)s players with this name in the register – the first one"
@@ -889,12 +1025,12 @@ msgstr ""
 "„%(name)s”: w rejestrze jest %(count)s zawodników o tym nazwisku – użyty "
 "zostanie pierwszy."
 
-#: apps/tournaments/results_import.py:149
+#: apps/tournaments/results_import.py:154
 #, python-format
 msgid "“%(name)s” is listed twice (places %(a)s and %(b)s)."
 msgstr "„%(name)s” występuje dwukrotnie (miejsca %(a)s i %(b)s)."
 
-#: apps/tournaments/results_import.py:154
+#: apps/tournaments/results_import.py:159
 #, python-format
 msgid ""
 "Place %(place)s: %(count)s players – expected %(expected)s for this format."
@@ -902,16 +1038,16 @@ msgstr ""
 "Miejsce %(place)s: zawodników: %(count)s – w tym formacie oczekiwano "
 "%(expected)s."
 
-#: apps/tournaments/results_import.py:202
+#: apps/tournaments/results_import.py:211
 #, python-format
 msgid "Player %(n)s"
 msgstr "Zawodnik %(n)s"
 
-#: apps/tournaments/results_import.py:210
+#: apps/tournaments/results_import.py:219
 msgid "Example team"
 msgstr "Przykładowa drużyna"
 
-#: apps/tournaments/services.py:48
+#: apps/tournaments/services.py:49
 #, python-format
 msgid "A team in this tournament has exactly %(n)d player."
 msgid_plural "A team in this tournament has exactly %(n)d players."
@@ -919,12 +1055,12 @@ msgstr[0] "Drużyna w tym turnieju liczy dokładnie %(n)d zawodnika."
 msgstr[1] "Drużyna w tym turnieju liczy dokładnie %(n)d zawodników."
 msgstr[2] "Drużyna w tym turnieju liczy dokładnie %(n)d zawodników."
 
-#: apps/tournaments/services.py:52
+#: apps/tournaments/services.py:53
 #, python-format
 msgid "A team in this tournament has %(min)d–%(max)d players."
 msgstr "Drużyna w tym turnieju liczy %(min)d–%(max)d zawodników."
 
-#: apps/tournaments/services.py:106
+#: apps/tournaments/services.py:107
 #, python-format
 msgid ""
 "Registration is open only for PFM members now: at least one player needs a "
@@ -933,7 +1069,7 @@ msgstr ""
 "Teraz trwają zapisy tylko dla członków PFM: co najmniej jeden zawodnik musi "
 "mieć opłaconą składkę na %(year)s. Sprawdź pisownię imion i nazwisk."
 
-#: apps/tournaments/services.py:116
+#: apps/tournaments/services.py:117
 #, python-format
 msgid ""
 "Registration is open only for PFM members now. We could not find a "
@@ -943,61 +1079,94 @@ msgstr ""
 "Teraz trwają zapisy tylko dla członków PFM. Nie znaleźliśmy składki "
 "opłaconej na %(year)s dla: %(names)s. Sprawdź pisownię imion i nazwisk."
 
-#: apps/tournaments/services.py:134
+#: apps/tournaments/services.py:135
 msgid "Registration for this tournament is closed."
 msgstr "Zapisy na ten turniej są zamknięte."
 
-#: apps/tournaments/services.py:142
+#: apps/tournaments/services.py:143
 msgid "The same player is listed twice."
 msgstr "Ten sam zawodnik jest wpisany dwa razy."
 
-#: apps/tournaments/services.py:153
+#: apps/tournaments/services.py:154
 #, python-format
 msgid "Already registered: %(names)s."
 msgstr "Już zapisani: %(names)s."
 
-#: apps/tournaments/services.py:189
+#: apps/tournaments/services.py:216
 #, python-format
-msgid "Registration: %(tournament)s"
-msgstr "Zgłoszenie: %(tournament)s"
+msgid "New registration: %(team)s – %(tournament)s"
+msgstr "Nowe zgłoszenie: %(team)s – %(tournament)s"
 
-#: apps/tournaments/urls.py:11
+#: apps/tournaments/urls.py:10
+msgid "medals/"
+msgstr "medale/"
+
+#: apps/tournaments/urls.py:14
 msgid "<slug:slug>/register/"
 msgstr "<slug:slug>/zapisy/"
 
-#: apps/tournaments/views.py:97 templates/tournaments/_registration.html:6
+#: apps/tournaments/views.py:99 templates/tournaments/_registration.html:6
 msgid "The tournament is full – your team is on the waiting list."
 msgstr "Brak wolnych miejsc – Twoja drużyna jest na liście rezerwowej."
 
-#: apps/tournaments/views.py:99 templates/tournaments/_registration.html:6
+#: apps/tournaments/views.py:101 templates/tournaments/_registration.html:6
 msgid "Your team is registered. The organizer will confirm the registration."
 msgstr "Drużyna zapisana. Organizator potwierdzi zgłoszenie."
 
-#: apps/tournaments/wagtail_hooks.py:41
+#: apps/tournaments/views.py:121 templates/content/home_page.html:28
+#: templates/tournaments/detail.html:7
+msgid "All tournaments"
+msgstr "Wszystkie turnieje"
+
+#: apps/tournaments/views.py:122
+msgid "Polish Championships"
+msgstr "Mistrzostwa Polski"
+
+#: apps/tournaments/views.py:123
+msgid "Grand Prix"
+msgstr "Grand Prix"
+
+#: apps/tournaments/views.py:124
+msgid "Mölkky Masters"
+msgstr "Mölkky Masters"
+
+#: apps/tournaments/views.py:125
+msgid "Other tournaments"
+msgstr "Pozostałe turnieje"
+
+#: apps/tournaments/views.py:127
+msgid "All formats"
+msgstr "Wszystkie formaty"
+
+#: apps/tournaments/views.py:127
+msgid "Teams"
+msgstr "Drużynowe"
+
+#: apps/tournaments/wagtail_hooks.py:42
 msgid "Registrations"
 msgstr "Zgłoszenia"
 
-#: apps/tournaments/wagtail_hooks.py:64
+#: apps/tournaments/wagtail_hooks.py:65
 msgid "Memberships"
 msgstr "Składki członkowskie"
 
-#: apps/tournaments/wagtail_hooks.py:92
+#: apps/tournaments/wagtail_hooks.py:93
 msgid "Ranking entries"
 msgstr "Pozycje w rankingach"
 
-#: apps/tournaments/wagtail_hooks.py:129 templates/includes/footer.html:10
+#: apps/tournaments/wagtail_hooks.py:130 templates/includes/footer.html:10
 msgid "Federation"
 msgstr "Federacja"
 
-#: apps/tournaments/wagtail_hooks.py:166
+#: apps/tournaments/wagtail_hooks.py:167
 msgid "Import results (Excel)"
 msgstr "Importuj wyniki (Excel)"
 
-#: config/settings/base.py:128
+#: config/settings/base.py:129
 msgid "Polski"
 msgstr "Polski"
 
-#: config/settings/base.py:129
+#: config/settings/base.py:130
 msgid "English"
 msgstr "English"
 
@@ -1021,10 +1190,6 @@ msgstr "Nadchodzące turnieje"
 msgid "See the ranking"
 msgstr "Zobacz ranking"
 
-#: templates/content/home_page.html:28 templates/tournaments/detail.html:7
-msgid "All tournaments"
-msgstr "Wszystkie turnieje"
-
 #: templates/content/home_page.html:34
 msgid "There are no upcoming tournaments at the moment."
 msgstr "Obecnie brak nadchodzących turniejów."
@@ -1041,7 +1206,7 @@ msgstr "Pełny ranking"
 msgid "The ranking is empty."
 msgstr "Ranking jest pusty."
 
-#: templates/content/home_page.html:62 templates/rankings/detail.html:21
+#: templates/content/home_page.html:62 templates/rankings/detail.html:17
 msgid "No ranking published yet."
 msgstr "Nie opublikowano jeszcze rankingu."
 
@@ -1157,29 +1322,62 @@ msgstr "Członek PFM %(year)s"
 msgid "Podiums"
 msgstr "Podia"
 
-#: templates/players/player_detail.html:31
+#: templates/players/player_detail.html:30
+msgid "Matches"
+msgstr "Mecze"
+
+#: templates/players/player_detail.html:35
+#: templates/players/player_detail.html:43
+msgid "won"
+msgstr "wygranych"
+
+#: templates/players/player_detail.html:37
+#: templates/players/player_detail.html:45
+#, python-format
+msgid "%(played)s matches: %(won)s won, %(drawn)s drawn, %(lost)s lost"
+msgstr ""
+"meczów: %(played)s – wygrane %(won)s, remisy %(drawn)s, przegrane %(lost)s"
+
+#: templates/players/player_detail.html:38
+#, python-format
+msgid "Sets %(won)s:%(lost)s"
+msgstr "Sety %(won)s:%(lost)s"
+
+#: templates/players/player_detail.html:43
+msgid "In teams"
+msgstr "Drużynowo"
+
+#: templates/players/player_detail.html:49
+msgid "More statistics in the Mölkkoteka"
+msgstr "Więcej statystyk w Mölkkotece"
+
+#: templates/players/player_detail.html:52
+msgid "Statistics in the Mölkkoteka"
+msgstr "Statystyki w Mölkkotece"
+
+#: templates/players/player_detail.html:57
 msgid "pts"
 msgstr "pkt"
 
-#: templates/players/player_detail.html:34
+#: templates/players/player_detail.html:60
 msgid "About"
 msgstr "O mnie"
 
-#: templates/players/player_detail.html:41
+#: templates/players/player_detail.html:67
 #: templates/tournaments/detail.html:15
-#: templates/tournaments/email/registration_received.txt:5
+#: templates/tournaments/email/_details.txt:3
 msgid "Date"
 msgstr "Data"
 
-#: templates/players/player_detail.html:41
+#: templates/players/player_detail.html:67
 msgid "Ranking points"
 msgstr "Punkty rankingowe"
 
-#: templates/players/player_detail.html:65
+#: templates/players/player_detail.html:91
 msgid "No results yet."
 msgstr "Brak wyników."
 
-#: templates/players/player_detail.html:70
+#: templates/players/player_detail.html:96
 msgid ""
 "For tournaments imported from the ranking tables, the place is worked out "
 "from the ranking points – where the rules give the same points for several "
@@ -1197,7 +1395,16 @@ msgstr "Ten profil jest prywatny."
 msgid "Search by name…"
 msgstr "Szukaj po nazwisku…"
 
-#: templates/rankings/_table.html:10
+#: templates/rankings/_nav.html:6
+msgid "Grand Prix classification"
+msgstr "Klasyfikacja Grand Prix"
+
+#: templates/rankings/_nav.html:7 templates/tournaments/medals.html:3
+#: templates/tournaments/medals.html:5
+msgid "Medal table"
+msgstr "Tabela medalowa"
+
+#: templates/rankings/_table.html:10 templates/tournaments/grand_prix.html:23
 msgid "Points"
 msgstr "Punkty"
 
@@ -1210,21 +1417,41 @@ msgstr "nowy"
 msgid "No entries."
 msgstr "Brak pozycji."
 
-#: templates/rankings/detail.html:15
+#: templates/rankings/detail.html:11
 msgid "Find a player…"
 msgstr "Znajdź zawodnika…"
 
-#: templates/rankings/detail.html:16
+#: templates/rankings/detail.html:12
 msgid "Find a player"
 msgstr "Znajdź zawodnika"
 
-#: templates/rankings/detail.html:19
+#: templates/rankings/detail.html:15
 msgid "Last updated"
 msgstr "Ostatnia aktualizacja"
 
 #: templates/tournaments/_list_results.html:6
 msgid "No tournaments match the filters."
 msgstr "Żaden turniej nie pasuje do filtrów."
+
+#: templates/tournaments/_medal_table.html:8
+msgid "Gold"
+msgstr "Złoto"
+
+#: templates/tournaments/_medal_table.html:9
+msgid "Silver"
+msgstr "Srebro"
+
+#: templates/tournaments/_medal_table.html:10
+msgid "Bronze"
+msgstr "Brąz"
+
+#: templates/tournaments/_medal_table.html:11
+msgid "Total"
+msgstr "Razem"
+
+#: templates/tournaments/_medal_table.html:28
+msgid "No medals yet."
+msgstr "Brak medali."
 
 #: templates/tournaments/_registration.html:9
 #, python-format
@@ -1298,7 +1525,20 @@ msgstr "Wszyscy"
 msgid "Registration opens"
 msgstr "Zapisy ruszają"
 
+#: templates/tournaments/admin/confirm_registration_status.html:18
+msgid "You don't have permission to change these registrations"
+msgstr "Nie masz uprawnień do zmiany tych zgłoszeń"
+
+#: templates/tournaments/admin/confirm_registration_status.html:23
+msgid "Yes"
+msgstr "Tak"
+
+#: templates/tournaments/admin/confirm_registration_status.html:23
+msgid "No, go back"
+msgstr "Nie, wróć"
+
 #: templates/tournaments/admin/results_preview.html:6
+#: templates/tournaments/medals.html:14
 msgid "Format"
 msgstr "Format"
 
@@ -1347,7 +1587,8 @@ msgstr[2] ""
 
 #: templates/tournaments/admin/results_preview.html:25
 #: templates/tournaments/detail.html:32
-#: templates/tournaments/email/registration_received.txt:3
+#: templates/tournaments/email/_details.txt:1
+#: templates/tournaments/email/registration_new_admin.txt:3
 msgid "Team"
 msgstr "Drużyna"
 
@@ -1442,26 +1683,132 @@ msgstr "Turniej się zakończył."
 msgid "Online registration is not available. Contact the organizer."
 msgstr "Zapisy online nie są dostępne. Skontaktuj się z organizatorem."
 
+#: templates/tournaments/email/registration_cancelled.txt:1
+#, python-format
+msgid "Your registration for %(tournament)s has been cancelled."
+msgstr "Twoje zgłoszenie na turniej %(tournament)s zostało anulowane."
+
+#: templates/tournaments/email/registration_cancelled.txt:4
+msgid "If this is a mistake, reply to this e-mail."
+msgstr "Jeśli to pomyłka, odpowiedz na tę wiadomość."
+
+#: templates/tournaments/email/registration_cancelled.txt:6
+#: templates/tournaments/email/registration_confirmed.txt:6
+#: templates/tournaments/email/registration_promoted.txt:6
+#: templates/tournaments/email/registration_received.txt:7
+#: templates/tournaments/email/registration_waitlist.txt:6
+msgid "Polish Mölkky Federation"
+msgstr "Polska Federacja Mölkky"
+
+#: templates/tournaments/email/registration_confirmed.txt:1
+#, python-format
+msgid "Your registration for %(tournament)s is confirmed. See you there!"
+msgstr ""
+"Twoje zgłoszenie na turniej %(tournament)s zostało potwierdzone. Do "
+"zobaczenia!"
+
+#: templates/tournaments/email/registration_confirmed.txt:4
+msgid ""
+"If you can't come after all, reply to this e-mail so that another team can "
+"take the place."
+msgstr ""
+"Jeśli jednak nie możecie przyjechać, odpowiedz na tę wiadomość – miejsce "
+"dostanie inna drużyna."
+
+#: templates/tournaments/email/registration_new_admin.txt:1
+#, python-format
+msgid "New registration for %(tournament)s."
+msgstr "Nowe zgłoszenie na turniej %(tournament)s."
+
+#: templates/tournaments/email/registration_new_admin.txt:6
+#: templates/tournaments/email/registration_received.txt:3
+msgid "Status"
+msgstr "Status"
+
+#: templates/tournaments/email/registration_new_admin.txt:6
+msgid "early registration for members"
+msgstr "wcześniejsze zapisy dla członków"
+
+#: templates/tournaments/email/registration_new_admin.txt:7
+msgid "Note"
+msgstr "Uwagi"
+
+#: templates/tournaments/email/registration_new_admin.txt:9
+msgid "Confirm it in the CMS: Federation → Registrations."
+msgstr "Potwierdź je w panelu: Federacja → Zgłoszenia."
+
+#: templates/tournaments/email/registration_promoted.txt:1
+#, python-format
+msgid ""
+"Good news: a place has freed up in %(tournament)s and your team has moved up"
+" from the waiting list."
+msgstr ""
+"Dobra wiadomość: zwolniło się miejsce w turnieju %(tournament)s i Twoja "
+"drużyna przeszła z listy rezerwowej na listę startową."
+
+#: templates/tournaments/email/registration_promoted.txt:4
+msgid ""
+"The organizer will confirm the registration. If you can't come, reply to "
+"this e-mail."
+msgstr ""
+"Organizator potwierdzi zgłoszenie. Jeśli nie możecie przyjechać, odpowiedz "
+"na tę wiadomość."
+
 #: templates/tournaments/email/registration_received.txt:1
 #, python-format
 msgid "Thank you for registering for %(tournament)s."
 msgstr "Dziękujemy za zgłoszenie na turniej %(tournament)s."
 
-#: templates/tournaments/email/registration_received.txt:7
-msgid "Status"
-msgstr "Status"
-
-#: templates/tournaments/email/registration_received.txt:9
+#: templates/tournaments/email/registration_received.txt:5
 msgid ""
-"The organizer will confirm the registration. If you want to cancel it, reply"
-" to this e-mail."
+"All places are taken, so the team is on the waiting list. If a place frees "
+"up, we will let you know by e-mail."
 msgstr ""
-"Organizator potwierdzi zgłoszenie. Jeśli chcesz je anulować, odpowiedz na tę"
-" wiadomość."
+"Wszystkie miejsca są zajęte, więc drużyna jest na liście rezerwowej. Jeśli "
+"zwolni się miejsce, damy znać e-mailem."
 
-#: templates/tournaments/email/registration_received.txt:11
-msgid "Polish Mölkky Federation"
-msgstr "Polska Federacja Mölkky"
+#: templates/tournaments/email/registration_received.txt:5
+msgid "The organizer will confirm the registration."
+msgstr "Organizator potwierdzi zgłoszenie."
+
+#: templates/tournaments/email/registration_received.txt:5
+msgid "If you want to cancel it, reply to this e-mail."
+msgstr "Jeśli chcesz je anulować, odpowiedz na tę wiadomość."
+
+#: templates/tournaments/email/registration_waitlist.txt:1
+#, python-format
+msgid "Your team is on the waiting list for %(tournament)s."
+msgstr "Twoja drużyna jest na liście rezerwowej turnieju %(tournament)s."
+
+#: templates/tournaments/email/registration_waitlist.txt:4
+msgid "If a place frees up, we will let you know by e-mail."
+msgstr "Jeśli zwolni się miejsce, damy znać e-mailem."
+
+#: templates/tournaments/grand_prix.html:3
+#, python-format
+msgid "Grand Prix %(year)s"
+msgstr "Grand Prix %(year)s"
+
+#: templates/tournaments/grand_prix.html:5
+#, python-format
+msgid "Grand Prix of Poland %(year)s – general classification"
+msgstr "Grand Prix Polski %(year)s – klasyfikacja generalna"
+
+#: templates/tournaments/grand_prix.html:6
+msgid ""
+"Points for places as in the ranking table for singles. A player who played "
+"every round counts the best results without the worst one (crossed out). "
+"Equal points: the better best place, then how often it was reached, then the"
+" next best place."
+msgstr ""
+"Punkty za miejsca jak w tabeli rankingowej dla singli. Zawodnikowi, który "
+"zagrał we wszystkich rundach, liczą się najlepsze wyniki bez najsłabszego "
+"(przekreślony). Przy równej liczbie punktów decyduje lepsze najlepsze "
+"miejsce, potem liczba jego zajęć, potem kolejne najlepsze miejsce."
+
+#: templates/tournaments/grand_prix.html:11
+msgid "Season"
+msgstr "Sezon"
 
 #: templates/tournaments/list.html:5
 msgid "Tournament calendar and results of the Polish Mölkky Federation."
@@ -1471,6 +1818,14 @@ msgstr "Kalendarz turniejów i wyniki Polskiej Federacji Mölkky."
 msgid "Name or city…"
 msgstr "Nazwa lub miasto…"
 
-#: templates/tournaments/list.html:24
+#: templates/tournaments/list.html:24 templates/tournaments/medals.html:17
 msgid "Filter"
 msgstr "Filtruj"
+
+#: templates/tournaments/medals.html:6
+msgid ""
+"Podium places of the players in tournaments of the Polish Mölkky Federation "
+"– in team tournaments every player of the team gets the medal."
+msgstr ""
+"Miejsca na podium zawodników w turniejach Polskiej Federacji Mölkky – w "
+"turniejach drużynowych medal dostaje każdy zawodnik drużyny."

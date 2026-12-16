@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with tournament=tournament.name %}Your registration for {{ tournament }} has been cancelled.{% endblocktranslate %}
+
+{% include "tournaments/email/_details.txt" %}
+{% translate "If this is a mistake, reply to this e-mail." %}
+
+{% translate "Polish Mölkky Federation" %}
+{% endautoescape %}

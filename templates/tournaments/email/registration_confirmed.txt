@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with tournament=tournament.name %}Your registration for {{ tournament }} is confirmed. See you there!{% endblocktranslate %}
+
+{% include "tournaments/email/_details.txt" %}
+{% translate "If you can't come after all, reply to this e-mail so that another team can take the place." %}
+
+{% translate "Polish Mölkky Federation" %}
+{% endautoescape %}

@@ -5,7 +5,7 @@ Expected sheet (first sheet, header row anywhere in the first 10 rows):
     Miejsce | Nazwa drużyny (optional) | Zawodnik 1 | Zawodnik 2 | …
 
 A player cell holds "First Last"; several names in one cell may be separated by commas.
-A place may be written as "5", "5." or "5-8" (shared place → 5). Players are matched with the
+A place may be written as "5", "5." or "5-8" (a shared place, kept as a range; points for 5th). Players are matched with the
 register by name; unknown names become new players.
 """
 
@@ -39,6 +39,7 @@ class ResultRow:
     place: int
     team_name: str = ""
     names: list = field(default_factory=list)
+    place_to: int | None = None
 
 
 def _text(value):
@@ -68,10 +69,12 @@ def _find_header(rows):
 
 def _place(value, line):
     text = _text(value)
-    match = re.match(r"^(\d+)", text)
+    match = re.match(r"^(\d+)\.?(?:\s*[-–]\s*(\d+))?", text)
     if not match:
         raise ResultsFileError(_("Row %(line)s: the place is not a number: “%(value)s”.") % {"line": line, "value": text})
-    return int(match.group(1))
+    first = int(match.group(1))
+    last = int(match.group(2)) if match.group(2) else None
+    return first, (last if last and last > first else None)
 
 
 def read_results(file):
@@ -94,7 +97,8 @@ def read_results(file):
             continue  # empty line
         if not names:
             raise ResultsFileError(_("Row %(line)s: no players.") % {"line": line})
-        results.append(ResultRow(_place(row[place_col], line), team, names))
+        place, place_to = _place(row[place_col], line)
+        results.append(ResultRow(place, team, names, place_to))
     if not results:
         raise ResultsFileError(_("The file has no results."))
     return sorted(results, key=lambda r: r.place)
@@ -114,6 +118,7 @@ class PreviewRow:
     team_name: str
     players: list
     points: object
+    place_to: int | None = None
 
 
 def preview(tournament, rows):
@@ -158,7 +163,9 @@ def preview(tournament, rows):
                     "expected": minimum if minimum == maximum else f"{minimum}–{maximum}",
                 }
             )
-        preview_rows.append(PreviewRow(row.place, row.team_name, players, tournament_points(tournament, row.place)))
+        preview_rows.append(
+            PreviewRow(row.place, row.team_name, players, tournament_points(tournament, row.place), row.place_to)
+        )
     return preview_rows, warnings
 
 
@@ -178,7 +185,9 @@ def save_results(tournament, rows):
     register = players_by_name()
     created = 0
     for row in rows:
-        result = TournamentResult.objects.create(tournament=tournament, position=row.place, team_name=row.team_name)
+        result = TournamentResult.objects.create(
+            tournament=tournament, position=row.place, position_to=row.place_to, team_name=row.team_name
+        )
         players = []
         for name in row.names:
             first, _sep, last = name.partition(" ")

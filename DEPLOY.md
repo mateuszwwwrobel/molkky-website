@@ -196,13 +196,26 @@ DATABASE_URL=postgres://pfm_user:SILNE_HASLO@localhost:5432/pfm_db
 
 # Na start, bez serwera pocztowego, maile trafią do logów (journalctl):
 EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
-# Docelowo SMTP (np. skrzynka federacji):
-# EMAIL_HOST=smtp.example.com
+# Docelowo skrzynka Microsoft 365 federacji (SMTP z TLS):
+# EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+# EMAIL_HOST=smtp.office365.com
 # EMAIL_PORT=587
-# EMAIL_HOST_USER=no-reply@molkky.pl
+# EMAIL_HOST_USER=zawody@molkky.pl
 # EMAIL_HOST_PASSWORD=...
 DEFAULT_FROM_EMAIL=PFM <no-reply@molkky.pl>
+# Zapisy na turnieje: odpowiedzi drużyn trafiają na ten adres, a o nowych zgłoszeniach
+# powiadamiane są adresy z listy (po przecinku):
+# REGISTRATION_REPLY_TO=zawody@molkky.pl
+# REGISTRATION_NOTIFY_EMAILS=zarzad@molkky.pl
 ```
+
+> **Microsoft 365:** w centrum administracyjnym M365 trzeba włączyć dla tej skrzynki
+> „Uwierzytelniony SMTP” (Authenticated SMTP), a `DEFAULT_FROM_EMAIL` musi mieć ten sam adres co
+> `EMAIL_HOST_USER` (albo adres, do którego skrzynka ma uprawnienie „Wyślij jako”). Przy włączonym MFA
+> użyj hasła aplikacji. Test po restarcie:
+> ```bash
+> python manage.py sendtestemail twoj@adres.pl
+> ```
 
 > **DJANGO_SECRET_KEY** wygeneruj:
 > ```bash
@@ -413,6 +426,14 @@ crontab -e
 ```cron
 # 3:30 – kopia bazy i plików, trzymamy 14 dni
 30 3 * * * pg_dump "$(grep ^DATABASE_URL= ~/app/.env | cut -d= -f2-)" -Fc -f ~/backups/pfm-$(date +\%F).dump && tar czf ~/backups/media-$(date +\%F).tgz -C ~/app media && find ~/backups -mtime +14 -delete
+```
+
+W tym samym crontabie codzienne przeliczenie rankingów: w rankingu kroczącym (PRM) turnieje
+wypadają po roku także wtedy, gdy nikt nic nie wgrywa:
+
+```cron
+# 0:05 – przeliczenie rankingów (wypadanie starych turniejów z PRM)
+5 0 * * * cd ~/app && .venv/bin/python manage.py recalculate_rankings > /dev/null
 ```
 
 Przywrócenie bazy: `pg_restore --clean -d "$DATABASE_URL" plik.dump`.

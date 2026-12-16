@@ -15,6 +15,7 @@ from apps.rankings.models import Ranking, RankingEntry
 from apps.rankings.services import recalculate_all, recalculate_ranking
 
 from . import admin_views
+from .bulk_actions import CancelAction, ConfirmAction, WaitlistAction
 from .models import Registration, Tournament
 
 
@@ -168,3 +169,7 @@ def tournament_results_button(snippet, user, next_url=None):
             icon_name="upload",
             priority=90,
         )
+
+
+for action in (ConfirmAction, WaitlistAction, CancelAction):
+    hooks.register("register_bulk_action", action)

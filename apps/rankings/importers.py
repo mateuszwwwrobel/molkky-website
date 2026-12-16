@@ -22,6 +22,7 @@ from apps.players.models import Player
 from apps.tournaments.services import PlayerEntry, players_by_name
 
 from .models import Ranking, RankingColumn, RankingEntry, RankingScore
+from .rolling import series_from_code
 from .scoring import detect_rules
 
 
@@ -144,12 +145,14 @@ def import_ranking(table, ranking, *, updated_at=None):
     ranking.updated_at = updated_at or timezone.now()
     ranking.save()
 
-    ranking.entries.all().delete()  # scores go with them
+    ranking.entries.all().delete()
     existing = {c.code: c for c in ranking.columns.filter(tournament__isnull=True)}
+    RankingScore.objects.filter(column__in=existing.values()).delete()
     columns = []
     for index, code in enumerate(table.columns):
         column = existing.pop(code, None) or RankingColumn(ranking=ranking, code=code)
         column.sort_order = index - len(table.columns)  # before tournament columns
+        column.series = column.series or series_from_code(code)
         rules = detect_rules(row.points[index] for row in table.rows)
         if rules:
             column.format, column.multiplier = rules
@@ -186,7 +189,7 @@ def import_ranking(table, ranking, *, updated_at=None):
 
     RankingEntry.objects.bulk_create(entries)
     RankingScore.objects.bulk_create(
-        RankingScore(entry=entry, column=column, points=points)
+        RankingScore(player=entry.player, column=column, points=points)
         for entry, entry_scores in zip(entries, scores)
         for column, points in entry_scores
     )

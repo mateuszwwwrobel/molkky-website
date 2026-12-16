@@ -1,7 +1,8 @@
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .models import Ranking
+from .models import Ranking, RankingScore
+from .services import counted_scores, league_columns
 
 
 def show_movement(ranking):
@@ -23,14 +24,20 @@ def ranking_index(request):
 
 def ranking_detail(request, slug):
     ranking = get_object_or_404(Ranking, slug=slug, is_active=True)
-    entries = ranking.entries.select_related("player__club").prefetch_related("scores")
+    entries = ranking.entries.select_related("player__club")
     query = request.GET.get("q", "").strip()
     for term in query.split():
         entries = entries.filter(Q(player__first_name__icontains=term) | Q(player__last_name__icontains=term))
-    columns = list(ranking.columns.all())
+    columns = list(ranking.columns.filter(is_counted=True).select_related("tournament"))
     entries = list(entries)
+    scores = {}
+    for player_id, column_id, points in RankingScore.objects.filter(
+        column__in=columns, player_id__in=[e.player_id for e in entries]
+    ).values_list("player_id", "column_id", "points"):
+        scores.setdefault(player_id, {})[column_id] = points
+    counted, leagues = {c.pk for c in columns}, league_columns(columns)
     for entry in entries:
-        by_column = {score.column_id: score.points for score in entry.scores.all()}
+        by_column = counted_scores(scores.get(entry.player_id, {}), counted, leagues)
         entry.column_points = [by_column.get(column.pk) for column in columns]
     context = {
         "ranking": ranking,

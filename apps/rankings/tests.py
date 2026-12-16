@@ -48,7 +48,7 @@ class ScoringTableTests(TestCase):
         self.assertEqual(round_points(Decimal("4.49")), 4)
 
 
-class RankingCalculationTests(TestCase):
+class RankingTestCase(TestCase):
     databases = "__all__"
 
     def setUp(self):
@@ -75,6 +75,9 @@ class RankingCalculationTests(TestCase):
 
     def entries(self):
         return {e.player.first_name: (e.position, e.points, e.tournaments_played) for e in self.ranking.entries.all()}
+
+
+class RankingCalculationTests(RankingTestCase):
 
     def test_points_by_format_and_multiplier(self):
         self.add_tournament([self.a, self.b], [self.c, self.d], fmt="doubles", multiplier="1.5", days_ago=10)
@@ -111,8 +114,8 @@ class RankingCalculationTests(TestCase):
 
     def test_imported_columns_are_kept(self):
         column = RankingColumn.objects.create(ranking=self.ranking, code="GP1 2025", sort_order=-1)
-        entry = RankingEntry.objects.create(ranking=self.ranking, player=self.d, position=1, points=300)
-        RankingScore.objects.create(entry=entry, column=column, points=300)
+        RankingEntry.objects.create(ranking=self.ranking, player=self.d, position=1, points=300)
+        RankingScore.objects.create(player=self.d, column=column, points=300)
         self.add_tournament([self.a], [self.d], days_ago=5)
         recalculate_ranking(self.ranking)
         self.assertEqual(self.entries()["D"], (1, 385, 2))
@@ -165,6 +168,65 @@ class RankingCalculationTests(TestCase):
         self.assertFalse(self.ranking.entries.exists())
 
 
+class RollingRankingTests(RankingTestCase):
+    """PRM: cyclic tournaments count until the next edition, others for a year."""
+
+    def counted(self):
+        return set(self.ranking.columns.filter(is_counted=True).values_list("tournament__name", flat=True))
+
+    def test_series_from_code(self):
+        from .rolling import series_from_code
+
+        self.assertEqual([series_from_code(c) for c in ["GP1 2026", "CzMP\n2025", "LIGA"]], ["GP1", "CzMP", ""])
+
+    def test_next_edition_replaces_the_previous_one(self):
+        self.ranking.is_rolling = True
+        self.ranking.save()
+        self.add_tournament([self.a], days_ago=300, series="GP1")
+        self.add_tournament([self.b], days_ago=5, series="GP1")
+        recalculate_ranking(self.ranking)
+        self.assertEqual(self.counted(), {"T5"})
+        self.assertEqual(set(self.entries()), {"B"})
+        # A's points are kept (for the player's history), they just don't count.
+        self.assertTrue(RankingScore.objects.filter(player=self.a).exists())
+
+    def test_season_ranking_counts_everything(self):
+        self.add_tournament([self.a], days_ago=300, series="GP1")
+        self.add_tournament([self.b], days_ago=5, series="GP1")
+        recalculate_ranking(self.ranking)
+        self.assertEqual(set(self.entries()), {"A", "B"})
+
+    def test_one_year_limit(self):
+        self.ranking.is_rolling = True
+        self.ranking.save()
+        self.add_tournament([self.a], days_ago=370)  # one-off, older than a year
+        self.add_tournament([self.b], days_ago=360)
+        self.add_tournament([self.c], days_ago=380, series="IMP")  # cyclic, no next edition planned
+        self.add_tournament([self.d], days_ago=375, series="GP2")  # cyclic, next edition in the calendar
+        Tournament.objects.create(
+            name="GP2 next", city="Tczew", series="GP2", start_date=timezone.localdate() + timedelta(days=20)
+        )
+        recalculate_ranking(self.ranking)
+        self.assertEqual(set(self.entries()), {"B", "D"})
+
+    def test_dropped_out_tournament_stays_on_the_player_page(self):
+        self.ranking.is_rolling = True
+        self.ranking.save()
+        old = RankingColumn.objects.create(
+            ranking=self.ranking, code="GP1 2025", series="GP1", played_on=timezone.localdate() - timedelta(days=300),
+            format="singles", multiplier=Decimal("1.00"),
+        )
+        RankingScore.objects.create(player=self.a, column=old, points=100)
+        self.add_tournament([self.b], [self.a], days_ago=5, series="GP1")
+        recalculate_ranking(self.ranking)
+        self.assertFalse(RankingColumn.objects.get(pk=old.pk).is_counted)
+        self.assertEqual(self.entries()["A"][1], 85)  # only the new GP1 counts
+        page = self.client.get(self.ranking.get_absolute_url())
+        self.assertNotContains(page, "GP1 2025")
+        history = self.client.get(self.a.get_absolute_url()).context["history"]
+        self.assertEqual([(h["code"], h["first"]) for h in history], [("GP1 2025", 1)])
+
+
 class RankingImportTests(TestCase):
     databases = "__all__"
 
@@ -189,7 +251,7 @@ class RankingImportTests(TestCase):
         self.assertEqual(entries[1].player, existing)  # matched despite case and Polish letters
         self.assertEqual((entries[2].player.first_name, entries[2].player.last_name), ("Jagadish", "Talkad Subbegowda"))
         self.assertEqual([e.tournaments_played for e in entries], [2, 1, 1])
-        self.assertEqual(RankingScore.objects.filter(entry__ranking=ranking).count(), 4)
+        self.assertEqual(RankingScore.objects.filter(column__ranking=ranking).count(), 4)
 
         # Importing again replaces the entries and keeps the players.
         import_ranking(parse_table(read_html(self.HTML)), ranking)

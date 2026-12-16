@@ -1,0 +1,5 @@
+{% load i18n %}{% translate "Team" %}: {{ registration.display_name }}
+{% translate "Players" %}: {{ registration.player_names }}
+{% translate "Date" %}: {{ tournament.start_date|date:"j E Y" }}
+{% translate "Place" %}: {{ tournament.city }}{% if tournament.venue %}, {{ tournament.venue }}{% endif %}
+{{ site_url }}{{ tournament.get_absolute_url }}

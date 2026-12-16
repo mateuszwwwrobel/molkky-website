@@ -2,10 +2,11 @@ from dataclasses import dataclass
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
 from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 from django.utils.translation import ngettext
 
 from apps.core.db import FEDERATION_DB
@@ -182,13 +183,75 @@ def register_team(*, tournament, players, contact_email, contact_phone="", team_
     return registration
 
 
-def send_confirmation(registration):
-    """E-mail the contact person a summary of the registration."""
-    context = {"registration": registration, "tournament": registration.tournament}
-    send_mail(
-        subject=_("Registration: %(tournament)s") % {"tournament": registration.tournament.name},
-        message=render_to_string("tournaments/email/registration_received.txt", context),
+RECEIVED = ("registration_received", _lazy("Registration: %(tournament)s"))
+# E-mail sent when the organizers change the status to … (none when set back to "pending").
+STATUS_EMAILS = {
+    Registration.Status.CONFIRMED: ("registration_confirmed", _lazy("Registration confirmed: %(tournament)s")),
+    Registration.Status.WAITLIST: ("registration_waitlist", _lazy("Waiting list: %(tournament)s")),
+    Registration.Status.CANCELLED: ("registration_cancelled", _lazy("Registration cancelled: %(tournament)s")),
+}
+PROMOTED = ("registration_promoted", _lazy("A place for you: %(tournament)s"))
+
+
+def _send(registration, email):
+    """E-mail the contact person (replies go to REGISTRATION_REPLY_TO, the organizers' mailbox)."""
+    template, subject = email
+    tournament = registration.tournament
+    context = {"registration": registration, "tournament": tournament, "site_url": settings.WAGTAILADMIN_BASE_URL}
+    EmailMessage(
+        subject=str(subject) % {"tournament": tournament.name},
+        body=render_to_string(f"tournaments/email/{template}.txt", context),
         from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[registration.contact_email],
-        fail_silently=True,
-    )
+        to=[registration.contact_email],
+        reply_to=[settings.REGISTRATION_REPLY_TO] if settings.REGISTRATION_REPLY_TO else None,
+    ).send(fail_silently=True)
+
+
+def send_confirmation(registration):
+    """E-mail the contact person a summary of the registration and tell the organizers about it."""
+    _send(registration, RECEIVED)
+    if settings.REGISTRATION_NOTIFY_EMAILS:
+        context = {"registration": registration, "tournament": registration.tournament}
+        EmailMessage(
+            subject=_("New registration: %(team)s – %(tournament)s")
+            % {"team": registration.display_name, "tournament": registration.tournament.name},
+            body=render_to_string("tournaments/email/registration_new_admin.txt", context),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=settings.REGISTRATION_NOTIFY_EMAILS,
+            reply_to=[registration.contact_email],
+        ).send(fail_silently=True)
+
+
+def change_status(registrations, status, notify=True):
+    """Set the status of registrations (from the CMS) and e-mail the teams whose status changed.
+
+    When places free up (a team is cancelled), teams from the waiting list move up in the order
+    they registered. Returns (changed, moved up from the waiting list).
+    """
+    changed = []
+    with transaction.atomic(using=FEDERATION_DB):
+        for registration in registrations:
+            if registration.status != status:
+                registration.status = status
+                registration.save(update_fields=["status"])
+                changed.append(registration)
+        promoted = []
+        for tournament in Tournament.objects.filter(pk__in={r.tournament_id for r in changed}):
+            promoted += promote_waitlist(tournament)
+    if notify:
+        for registration in changed:
+            if registration.status in STATUS_EMAILS:
+                _send(registration, STATUS_EMAILS[registration.status])
+        for registration in promoted:
+            _send(registration, PROMOTED)
+    return changed, promoted
+
+
+def promote_waitlist(tournament):
+    """Move teams from the waiting list to the free places, oldest first."""
+    waiting = tournament.registrations.filter(status=Registration.Status.WAITLIST).order_by("created_at")
+    promoted = list(waiting if tournament.max_teams is None else waiting[: tournament.spots_left])
+    for registration in promoted:
+        registration.status = Registration.Status.PENDING
+        registration.save(update_fields=["status"])
+    return promoted

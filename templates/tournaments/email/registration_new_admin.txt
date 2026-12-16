@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with tournament=tournament.name %}New registration for {{ tournament }}.{% endblocktranslate %}
+
+{% translate "Team" %}: {{ registration.display_name }}
+{% translate "Players" %}: {% for p in registration.players.all %}{{ p.full_name }}{% if p.club_name %} ({{ p.club_name }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+{% translate "Contact" %}: {{ registration.contact_email }}{% if registration.contact_phone %}, {{ registration.contact_phone }}{% endif %}
+{% translate "Status" %}: {{ registration.get_status_display }}{% if registration.is_early %} ({% translate "early registration for members" %}){% endif %}
+{% if registration.note %}{% translate "Note" %}: {{ registration.note }}
+{% endif %}
+{% translate "Confirm it in the CMS: Federation → Registrations." %}
+{% endautoescape %}

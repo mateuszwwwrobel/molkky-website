@@ -25,6 +25,32 @@
       <div class="card p-4"><p class="text-xs uppercase text-stone-500">{% translate "Tournaments" %}</p><p class="mt-1 text-2xl font-black">{{ tournament_count }}</p></div>
       <div class="card p-4"><p class="text-xs uppercase text-stone-500">{% translate "Podiums" %}</p><p class="mt-1 text-2xl font-black">{{ medals }}</p></div>
     </div>
+    {% if stats %}
+      <div class="card p-4">
+        <h2 class="font-semibold">{% translate "Matches" %}</h2>
+        {% if stats.first_season %}<p class="text-xs text-stone-500">{% if stats.first_season == stats.last_season %}{{ stats.first_season }}{% else %}{{ stats.first_season }}–{{ stats.last_season }}{% endif %}</p>{% endif %}
+        <dl class="mt-3 space-y-3 text-sm">
+          {% if stats.singles_played %}
+            <div>
+              <dt class="flex justify-between"><span class="text-stone-600">{% translate "Singles" %}</span><span class="font-bold tabular-nums">{{ stats.singles_win_rate }}% {% translate "won" %}</span></dt>
+              <dd class="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-100"><div class="h-full rounded-full bg-brand-600" style="width: {{ stats.singles_win_rate }}%"></div></dd>
+              <dd class="mt-1 text-xs tabular-nums text-stone-500">{% blocktranslate with played=stats.singles_played won=stats.singles_won drawn=stats.singles_drawn lost=stats.singles_lost %}{{ played }} matches: {{ won }} won, {{ drawn }} drawn, {{ lost }} lost{% endblocktranslate %}</dd>
+              <dd class="text-xs tabular-nums text-stone-500">{% blocktranslate with won=stats.sets_won lost=stats.sets_lost %}Sets {{ won }}:{{ lost }}{% endblocktranslate %}</dd>
+            </div>
+          {% endif %}
+          {% if stats.team_played %}
+            <div>
+              <dt class="flex justify-between"><span class="text-stone-600">{% translate "In teams" %}</span><span class="font-bold tabular-nums">{{ stats.team_win_rate }}% {% translate "won" %}</span></dt>
+              <dd class="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-100"><div class="h-full rounded-full bg-wood-500" style="width: {{ stats.team_win_rate }}%"></div></dd>
+              <dd class="mt-1 text-xs tabular-nums text-stone-500">{% blocktranslate with played=stats.team_played won=stats.team_won drawn=stats.team_drawn lost=stats.team_lost %}{{ played }} matches: {{ won }} won, {{ drawn }} drawn, {{ lost }} lost{% endblocktranslate %}</dd>
+            </div>
+          {% endif %}
+        </dl>
+        {% if molkkoteka_url %}<a class="link mt-4 inline-block text-sm" href="{{ molkkoteka_url }}">{% translate "More statistics in the Mölkkoteka" %} →</a>{% endif %}
+      </div>
+    {% elif molkkoteka_url %}
+      <a class="card block p-4 text-sm link" href="{{ molkkoteka_url }}">{% translate "Statistics in the Mölkkoteka" %} →</a>
+    {% endif %}
     {% for entry in ranking_entries %}
       <a href="{{ entry.ranking.get_absolute_url }}" class="card block p-4 hover:ring-brand-300">
         <p class="text-xs uppercase text-stone-500">{{ entry.ranking.name }}</p>
@@ -44,13 +70,13 @@
             <tr>
               <td class="tabular-nums text-stone-500">{{ r.tournament.start_date|date:"d.m.Y" }}</td>
               <td><a class="link" href="{{ r.tournament.get_absolute_url }}">{{ r.tournament.name }}</a>{% if r.team_name %} <span class="text-stone-500">({{ r.team_name }})</span>{% endif %}</td>
-              <td class="font-bold {% if r.position <= 3 %}text-wood-700{% endif %}">{{ r.position }}</td>
+              <td class="font-bold {% if r.position <= 3 %}text-wood-700{% endif %}">{{ r.place_label }}</td>
               {% if history %}<td></td>{% endif %}
             </tr>
           {% endfor %}
           {% for h in history %}
             <tr>
-              <td class="text-stone-400">—</td>
+              <td class="tabular-nums text-stone-500">{% if h.date %}{{ h.date|date:"d.m.Y" }}{% else %}—{% endif %}</td>
               <td>{{ h.title }}{% if h.title != h.code %} <span class="text-stone-500">({{ h.code }})</span>{% endif %}</td>
               <td class="font-bold tabular-nums {% if h.podium %}text-wood-700{% endif %}">
                 {% if h.first is None %}<span class="font-normal text-stone-400">?</span>

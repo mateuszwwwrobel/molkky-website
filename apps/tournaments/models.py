@@ -74,6 +74,15 @@ class Tournament(ClusterableModel):
     short_name = models.CharField(
         _("short name"), max_length=30, blank=True, help_text=_("Column name in the ranking table, e.g. GP1 2026.")
     )
+    series = models.CharField(
+        _("cycle"),
+        max_length=30,
+        blank=True,
+        help_text=_(
+            "For tournaments played every year, e.g. GP1, IMP, DHMP, MM. In the rolling ranking a new "
+            "edition replaces the previous one. Empty = a one-off tournament, it counts for a year."
+        ),
+    )
     ranking_multiplier = models.DecimalField(
         _("ranking multiplier"),
         max_digits=4,
@@ -117,7 +126,7 @@ class Tournament(ClusterableModel):
             heading=_("Place"),
         ),
         MultiFieldPanel(
-            [FieldPanel("rankings"), FieldRowPanel([FieldPanel("short_name"), FieldPanel("ranking_multiplier")])],
+            [FieldPanel("rankings"), FieldRowPanel([FieldPanel("short_name"), FieldPanel("series"), FieldPanel("ranking_multiplier")])],
             heading=_("Rankings"),
         ),
         FieldPanel("image"),
@@ -146,7 +155,8 @@ class Tournament(ClusterableModel):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = unique_slug(self, f"{self.name} {self.start_date:%Y}")
+            year = f"{self.start_date:%Y}"
+            self.slug = unique_slug(self, self.name if year in self.name else f"{self.name} {year}")
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):
@@ -204,7 +214,7 @@ class Tournament(ClusterableModel):
     def spots_left(self):
         if self.max_teams is None:
             return None
-        return max(self.max_teams - self.active_registrations().count(), 0)
+        return max(self.max_teams - self.registrations.filter(status__in=Registration.TAKES_SPOT).count(), 0)
 
     @property
     def phase(self):
@@ -227,11 +237,14 @@ class TournamentResult(ClusterableModel):
 
     tournament = ParentalKey(Tournament, on_delete=models.CASCADE, related_name="results")
     position = models.PositiveSmallIntegerField(_("position"))
+    position_to = models.PositiveSmallIntegerField(
+        _("to position"), null=True, blank=True, help_text=_("For shared places, e.g. 5–8. Empty = one place.")
+    )
     team_name = models.CharField(_("team name"), max_length=200, blank=True)
     players = ParentalManyToManyField("players.Player", verbose_name=_("players"), related_name="results")
 
     panels = [
-        FieldRowPanel([FieldPanel("position"), FieldPanel("team_name")]),
+        FieldRowPanel([FieldPanel("position"), FieldPanel("position_to"), FieldPanel("team_name")]),
         FieldPanel("players"),
     ]
 
@@ -247,6 +260,12 @@ class TournamentResult(ClusterableModel):
     def display_name(self):
         return self.team_name or ", ".join(p.full_name for p in self.players.all())
 
+    @property
+    def place_label(self):
+        if self.position_to and self.position_to != self.position:
+            return f"{self.position}–{self.position_to}"
+        return str(self.position)
+
 
 class Registration(ClusterableModel):
     """A team's entry for a tournament, submitted with the public form on the tournament page."""
@@ -256,6 +275,8 @@ class Registration(ClusterableModel):
         CONFIRMED = "confirmed", _("Confirmed")
         WAITLIST = "waitlist", _("Waiting list")
         CANCELLED = "cancelled", _("Cancelled")
+
+    TAKES_SPOT = (Status.PENDING, Status.CONFIRMED)
 
     tournament = models.ForeignKey(
         Tournament, verbose_name=_("tournament"), on_delete=models.CASCADE, related_name="registrations"

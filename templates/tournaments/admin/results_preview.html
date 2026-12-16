@@ -26,7 +26,7 @@
     <tbody>
       {% for row in preview_rows %}
         <tr>
-          <td><strong>{{ row.place }}</strong></td>
+          <td><strong>{{ row.place }}{% if row.place_to %}–{{ row.place_to }}{% endif %}</strong></td>
           <td>{{ row.team_name|default:"—" }}</td>
           <td>
             {% for p in row.players %}

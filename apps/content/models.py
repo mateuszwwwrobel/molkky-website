@@ -6,6 +6,7 @@ from modelcluster.fields import ParentalKey
 from wagtail.admin.panels import FieldPanel, FieldRowPanel, InlinePanel, MultiFieldPanel
 from wagtail.contrib.forms.models import AbstractEmailForm, AbstractFormField
 from wagtail.contrib.forms.panels import FormSubmissionsPanel
+from wagtail.contrib.routable_page.models import RoutablePageMixin, path
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 from wagtail.search import index
@@ -36,7 +37,7 @@ class HomePage(Page):
     ]
 
     max_count_per_parent = 1
-    subpage_types = ["content.StandardPage", "content.NewsIndexPage", "content.ContactPage"]
+    subpage_types = ["content.StandardPage", "content.NewsIndexPage", "content.ContactPage", "content.MolkkotekaPage"]
 
     class Meta:
         verbose_name = _("home page")
@@ -45,7 +46,7 @@ class HomePage(Page):
         context = super().get_context(request, *args, **kwargs)
         context["upcoming_tournaments"] = Tournament.objects.upcoming().select_related("organizer")[:4]
         context["latest_news"] = (
-            NewsPage.objects.live().filter(locale=self.locale).order_by("-date", "-first_published_at")[:3]
+            news_for_locale(self.locale)[:3]
         )
         ranking = Ranking.objects.filter(is_active=True).first()
         context["ranking"] = ranking
@@ -81,9 +82,16 @@ class NewsIndexPage(Page):
 
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
-        news = NewsPage.objects.child_of(self).live().order_by("-date", "-first_published_at")
+        news = news_for_locale(self.locale)
         context["news"] = Paginator(news, 9).get_page(request.GET.get("page"))
         return context
+
+
+def news_for_locale(locale):
+    """News in this language; untranslated sites (e.g. English) show the Polish news instead."""
+    news = NewsPage.objects.live().order_by("-date", "-first_published_at")
+    translated = news.filter(locale=locale)
+    return translated if translated.exists() else news.filter(locale__language_code="pl")
 
 
 class NewsPage(Page):
@@ -132,3 +140,57 @@ class ContactPage(AbstractEmailForm):
 
     class Meta:
         verbose_name = _("contact page")
+
+
+def _document(label):
+    return models.ForeignKey(
+        "wagtaildocs.Document", verbose_name=label, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+
+class MolkkotekaPage(RoutablePageMixin, Page):
+    """The Mölkkoteka: match and ranking statistics app (apps/content/molkkoteka/app.html).
+
+    It reads three Excel files – upload a new version in Documents and choose it here to update it.
+    """
+
+    intro = models.TextField(_("intro"), blank=True)
+    singles_data = _document(_("singles matches (baza_singlowa.xlsx)"))
+    teams_data = _document(_("team matches (baza_druzynowa.xlsx)"))
+    ranking_data = _document(_("ranking history (PRM.xlsx)"))
+
+    content_panels = Page.content_panels + [
+        FieldPanel("intro"),
+        MultiFieldPanel(
+            [FieldPanel("singles_data"), FieldPanel("teams_data"), FieldPanel("ranking_data")],
+            heading=_("Data files"),
+        ),
+    ]
+    subpage_types = []
+    max_count_per_parent = 1
+
+    class Meta:
+        verbose_name = _("Mölkkoteka")
+
+    @path("")
+    def index(self, request):
+        return self.render(request)
+
+    @path("app/")
+    def app(self, request):
+        from pathlib import Path
+
+        from django.http import HttpResponse
+        from django.templatetags.static import static
+
+        source = (Path(__file__).parent / "molkkoteka" / "app.html").read_text(encoding="utf-8")
+        for marker, document in (
+            ("__SINGLES_URL__", self.singles_data),
+            ("__TEAMS_URL__", self.teams_data),
+            ("__RANKING_URL__", self.ranking_data),
+        ):
+            source = source.replace(marker, document.url if document else "")
+        source = source.replace("__LOGO_URL__", static("img/pfm-mark.png"))
+        response = HttpResponse(source)
+        response["X-Frame-Options"] = "SAMEORIGIN"
+        return response

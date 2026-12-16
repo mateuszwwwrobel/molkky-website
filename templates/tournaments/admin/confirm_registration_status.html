@@ -1,0 +1,28 @@
+{% extends 'wagtailadmin/bulk_actions/confirmation/base.html' %}
+{% load i18n %}
+{% block titletag %}{{ action.display_name }}{% endblock %}
+{% block header %}
+  {% include "wagtailadmin/shared/header.html" with title=action.display_name subtitle=model_opts.verbose_name_plural|capfirst icon=header_icon only %}
+{% endblock header %}
+{% block items_with_access %}
+  {% if items %}
+    <p>{{ action.question }}</p>
+    <ul>
+      {% for snippet in items %}
+        <li><a href="{{ snippet.edit_url }}" target="_blank" rel="noreferrer">{{ snippet.item.display_name }}</a> – {{ snippet.item.tournament }} ({{ snippet.item.get_status_display }})</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock items_with_access %}
+{% block items_with_no_access %}
+  {% translate "You don't have permission to change these registrations" as no_access_msg %}
+  {% include 'wagtailsnippets/bulk_actions/list_items_with_no_access.html' with items=items_with_no_access no_access_msg=no_access_msg %}
+{% endblock items_with_no_access %}
+{% block form_section %}
+  {% if items %}
+    {% translate "Yes" as action_button_text %}{% translate "No, go back" as no_action_button_text %}
+    {% include 'wagtailadmin/bulk_actions/confirmation/form.html' %}
+  {% else %}
+    {% include 'wagtailadmin/bulk_actions/confirmation/go_back.html' %}
+  {% endif %}
+{% endblock form_section %}

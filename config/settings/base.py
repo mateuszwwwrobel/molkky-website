@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     "wagtail.contrib.forms",
     "wagtail.contrib.redirects",
     "wagtail.contrib.settings",
+    "wagtail.contrib.routable_page",
     "wagtail.embeds",
     "wagtail.sites",
     "wagtail.users",
@@ -159,3 +160,8 @@ WAGTAILDOCS_EXTENSIONS = ["csv", "docx", "key", "odt", "pdf", "pptx", "rtf", "tx
 
 # Accounts: only federation board members have accounts; they log in to the CMS at /admin/.
 LOGIN_URL = "wagtailadmin_login"
+
+# Tournament registration e-mails: replies go to the organizers' mailbox; new registrations are
+# announced to these addresses (comma-separated in the environment).
+REGISTRATION_REPLY_TO = os.environ.get("REGISTRATION_REPLY_TO", "")
+REGISTRATION_NOTIFY_EMAILS = [e.strip() for e in os.environ.get("REGISTRATION_NOTIFY_EMAILS", "").split(",") if e.strip()]

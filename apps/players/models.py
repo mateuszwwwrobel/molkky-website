@@ -189,3 +189,42 @@ class Membership(models.Model):
 
     def __str__(self):
         return f"{self.player} – {self.year}"
+
+
+class PlayerStats(models.Model):
+    """Match statistics from the Mölkkoteka match databases (filled in by import_history)."""
+
+    player = models.OneToOneField(Player, on_delete=models.CASCADE, related_name="stats")
+    singles_won = models.PositiveIntegerField(default=0)
+    singles_lost = models.PositiveIntegerField(default=0)
+    singles_drawn = models.PositiveIntegerField(default=0)
+    sets_won = models.PositiveIntegerField(default=0)
+    sets_lost = models.PositiveIntegerField(default=0)
+    team_won = models.PositiveIntegerField(default=0)
+    team_lost = models.PositiveIntegerField(default=0)
+    team_drawn = models.PositiveIntegerField(default=0)
+    first_season = models.PositiveSmallIntegerField(null=True, blank=True)
+    last_season = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("match statistics")
+        verbose_name_plural = _("match statistics")
+
+    def __str__(self):
+        return str(self.player)
+
+    @property
+    def singles_played(self):
+        return self.singles_won + self.singles_lost + self.singles_drawn
+
+    @property
+    def team_played(self):
+        return self.team_won + self.team_lost + self.team_drawn
+
+    @property
+    def singles_win_rate(self):
+        return round(100 * self.singles_won / self.singles_played) if self.singles_played else None
+
+    @property
+    def team_win_rate(self):
+        return round(100 * self.team_won / self.team_played) if self.team_played else None

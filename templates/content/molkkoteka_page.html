@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load wagtailroutablepage_tags %}
+{% block content %}
+  {% include "includes/page_header.html" with title=page.title intro=page.intro %}
+  <div class="container-page py-8">
+    <iframe id="molkkoteka-frame" title="Mölkkoteka" src="{% routablepageurl page 'app' %}"
+            class="block w-full rounded-2xl border-0 bg-white shadow-sm" style="min-height: 80vh"></iframe>
+  </div>
+  <script>
+    // The app reports its height and its address (tab, player…) – keep the iframe tall enough
+    // and the address bar in sync, so links like ?tab=player&zawodnik=… can be shared.
+    (function () {
+      var frame = document.getElementById("molkkoteka-frame");
+      var base = frame.getAttribute("src").split("?")[0];
+      if (window.location.search) frame.setAttribute("src", base + window.location.search);
+      window.addEventListener("message", function (e) {
+        if (e.origin !== window.location.origin || !e.data) return;
+        if (e.data.type === "molkkoteka-nav") {
+          var url = window.location.pathname + (e.data.search || "");
+          if (url !== window.location.pathname + window.location.search) history.pushState({ molkkoteka: true }, "", url);
+        } else if (e.data.type === "molkkoteka-resize" && e.data.height) {
+          frame.style.height = e.data.height + "px";
+        }
+      });
+      window.addEventListener("popstate", function () {
+        frame.contentWindow.postMessage({ type: "molkkoteka-restore", search: window.location.search }, window.location.origin);
+      });
+    })();
+  </script>
+{% endblock %}

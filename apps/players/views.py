@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
@@ -35,9 +37,9 @@ def player_history(player):
     listed once. Tournaments with entered results are shown from the results instead.
     """
     scores = (
-        RankingScore.objects.filter(entry__player=player, column__tournament__isnull=True)
+        RankingScore.objects.filter(player=player, column__tournament__isnull=True)
         .select_related("column")
-        .order_by("entry__ranking__sort_order", "-column__sort_order")  # main ranking first, newest first
+        .order_by("column__ranking__sort_order", "-column__sort_order")  # main ranking first, newest first
     )
     history, seen = [], set()
     for score in scores:
@@ -50,6 +52,7 @@ def player_history(player):
         history.append(
             {
                 "code": column.code,
+                "date": column.played_on,
                 "title": column.title,
                 "points": score.points,
                 "first": first,
@@ -57,11 +60,28 @@ def player_history(player):
                 "podium": places is not None and last is not None and last <= 3,
             }
         )
+    history.sort(key=lambda h: h["date"] or date.min, reverse=True)
     return history
 
 
+def molkkoteka_url(player):
+    """Link to the player's full statistics in the Mölkkoteka (if the page exists)."""
+    from urllib.parse import urlencode
+
+    from django.utils.translation import get_language
+    from wagtail.models import Locale
+
+    from apps.content.models import MolkkotekaPage
+
+    pages = MolkkotekaPage.objects.live()
+    page = pages.filter(locale=Locale.objects.filter(language_code=get_language()).first()).first() or pages.first()
+    if page is None:
+        return None
+    return f"{page.url}?{urlencode({'tab': 'player', 'zawodnik': player.full_name})}"
+
+
 def player_detail(request, slug):
-    player = get_object_or_404(Player.objects.select_related("club"), slug=slug)
+    player = get_object_or_404(Player.objects.select_related("club", "stats"), slug=slug)
     if not player.is_public:
         return render(request, "players/player_hidden.html", {"player": player}, status=404)
     results = list(player.results.select_related("tournament").order_by("-tournament__start_date"))
@@ -77,6 +97,8 @@ def player_detail(request, slug):
             "ranking_entries": player.ranking_entries.select_related("ranking").filter(ranking__is_active=True),
             "medals": sum(1 for r in results if r.position <= 3) + sum(1 for h in history if h["podium"]),
             "is_member": player.is_member(),
+            "stats": getattr(player, "stats", None),
+            "molkkoteka_url": molkkoteka_url(player),
             "year": timezone.localdate().year,
         },
     )

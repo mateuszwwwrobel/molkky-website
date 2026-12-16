@@ -1,0 +1,32 @@
+{% load i18n %}
+<div class="card overflow-x-auto">
+  <table class="table-base">
+    <thead>
+      <tr>
+        <th class="w-14">#</th>
+        <th>{% translate "Player" %}</th>
+        <th class="w-20 text-center" title="{% translate 'Gold' %}">🥇</th>
+        <th class="w-20 text-center" title="{% translate 'Silver' %}">🥈</th>
+        <th class="w-20 text-center" title="{% translate 'Bronze' %}">🥉</th>
+        <th class="w-20 text-right">{% translate "Total" %}</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-stone-100">
+      {% for row in table %}
+        <tr class="{% if row.position <= 3 %}bg-wood-50/50{% endif %}">
+          <td class="font-black tabular-nums {% if row.position <= 3 %}text-wood-700{% endif %}">{{ row.position }}</td>
+          <td class="whitespace-nowrap">
+            <a class="font-medium text-stone-900 hover:text-brand-700" href="{{ row.player.get_absolute_url }}">{{ row.player.full_name }}</a>
+            {% if row.player.club %}<span class="block text-xs text-stone-500">{{ row.player.club }}</span>{% endif %}
+          </td>
+          <td class="text-center font-bold tabular-nums">{{ row.gold|default:"·" }}</td>
+          <td class="text-center tabular-nums">{{ row.silver|default:"·" }}</td>
+          <td class="text-center tabular-nums">{{ row.bronze|default:"·" }}</td>
+          <td class="text-right font-semibold tabular-nums">{{ row.total }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-stone-500">{% translate "No medals yet." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

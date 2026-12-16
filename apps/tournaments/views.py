@@ -3,12 +3,14 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.db.models.functions import ExtractYear
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.players.models import Club
+from apps.rankings.models import Ranking
 
 from .forms import RegistrationForm, TournamentFilterForm
 from .models import Registration, Tournament
@@ -104,3 +106,50 @@ def tournament_register(request, slug):
         **_registration_context(tournament, form),
     }
     return render(request, "tournaments/detail.html", context, status=400)
+
+
+def medals(request):
+    from .standings import medal_table
+
+    kind = request.GET.get("rodzaj", "")
+    fmt = request.GET.get("format", "")
+    context = {
+        "table": medal_table(kind, fmt),
+        "kind": kind,
+        "fmt": fmt,
+        "kinds": [
+            ("", _("All tournaments")),
+            ("championships", _("Polish Championships")),
+            ("grand-prix", _("Grand Prix")),
+            ("masters", _("Mölkky Masters")),
+            ("other", _("Other tournaments")),
+        ],
+        "formats": [("", _("All formats")), ("singles", _("Singles")), ("teams", _("Teams"))],
+        "rankings": Ranking.objects.filter(is_active=True),
+    }
+    template = "tournaments/_medal_table.html" if request.htmx else "tournaments/medals.html"
+    return render(request, template, context)
+
+
+def grand_prix(request, year=None):
+    from .standings import gp_classification, gp_seasons
+
+    seasons = gp_seasons()
+    if not seasons:
+        raise Http404
+    if year is None:
+        return redirect("tournaments:grand_prix_season", year=seasons[0])
+    if year not in seasons:
+        raise Http404
+    rounds, table = gp_classification(year)
+    return render(
+        request,
+        "tournaments/grand_prix.html",
+        {
+            "year": year,
+            "seasons": seasons,
+            "rounds": rounds,
+            "table": table,
+            "rankings": Ranking.objects.filter(is_active=True),
+        },
+    )
