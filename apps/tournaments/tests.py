@@ -262,3 +262,104 @@ class MembersEarlyRegistrationTests(TestCase):
         self.assertContains(response, "Jan Kowalski", status_code=400)
         data["player_1_first_name"], data["player_1_last_name"] = "Łukasz", "Król"
         self.assertRedirects(self.client.post(url, data), self.tournament.get_absolute_url())
+
+
+def make_xlsx(rows):
+    import io
+
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    for row in rows:
+        wb.active.append(row)
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+    buffer.name = "wyniki.xlsx"
+    return buffer
+
+
+class ResultsImportTests(TestCase):
+    databases = "__all__"
+
+    def setUp(self):
+        from decimal import Decimal
+
+        from apps.rankings.models import Ranking
+
+        self.ranking = Ranking.objects.create(name="PRM", slug="prm")
+        self.tournament = Tournament.objects.create(
+            name="Deblowe Mistrzostwa Polski",
+            short_name="DMP 2026",
+            city="Żywiec",
+            start_date=timezone.localdate() - timedelta(days=3),
+            format=Tournament.Format.DOUBLES,
+            ranking_multiplier=Decimal("1.5"),
+        )
+        self.tournament.rankings.add(self.ranking)
+        self.tournament.save()
+        self.kamil = Player.objects.create(first_name="Kamil", last_name="Sajkowski")
+        self.rows = [
+            ["Wyniki DMP 2026"],
+            ["Miejsce", "Nazwa drużyny", "Zawodnik 1", "Zawodnik 2"],
+            [1, "Zakręgleni", "kamil SAJKOWSKI", "Marcin Henkelman"],
+            ["2.", "HuBa", "Hubert Pyzikiewicz", "Bartosz Michałowski"],
+            ["3-4", "", "Łukasz Kmiecik, Mariusz Kordecki", None],
+            [None, None, None, None],
+        ]
+
+    def test_read_and_preview(self):
+        from .results_import import preview, read_results
+
+        rows = read_results(make_xlsx(self.rows))
+        self.assertEqual([(r.place, len(r.names)) for r in rows], [(1, 2), (2, 2), (3, 2)])
+        preview_rows, warnings = preview(self.tournament, rows)
+        self.assertEqual(warnings, [])
+        self.assertEqual([p.status for p in preview_rows[0].players], ["found", "new"])
+        self.assertEqual([r.points for r in preview_rows], [128, 98, 83])  # doubles ×1.5
+
+        Player.objects.create(first_name="Marcin", last_name="Henkelman")
+        typo = read_results(make_xlsx([["Miejsce", "Zawodnik"], [1, "Marcin Henkelmann"]]))
+        player = preview(self.tournament, typo)[0][0].players[0]
+        self.assertEqual((player.status, player.suggestion), ("new", "Marcin Henkelman"))
+
+    def test_wrong_file_and_team_size_warning(self):
+        from .results_import import ResultsFileError, preview, read_results
+
+        with self.assertRaises(ResultsFileError):
+            read_results(make_xlsx([["Imię", "Nazwisko"], ["Jan", "Kowalski"]]))
+        _rows, warnings = preview(self.tournament, read_results(make_xlsx([["Miejsce", "Zawodnik"], [1, "Jan Kowalski"]])))
+        self.assertEqual(len(warnings), 1)
+
+    def test_admin_upload_preview_and_confirm(self):
+        from django.contrib.auth.models import Group
+        from django.core.management import call_command
+
+        from apps.accounts.models import User
+
+        call_command("setup_board_group", verbosity=0)
+        user = User.objects.create_user(email="zarzad@example.com", password="x")
+        user.groups.add(Group.objects.get(name="Zarząd PFM"))
+        self.client.force_login(user)
+        url = reverse("results_import:import")
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.get(reverse("results_import:template") + f"?tournament={self.tournament.pk}").status_code, 200)
+
+        response = self.client.post(url, {"step": "upload", "tournament": self.tournament.pk, "file": make_xlsx(self.rows)})
+        self.assertContains(response, "Marcin Henkelman")
+        self.assertFalse(self.tournament.results.exists())  # nothing saved before confirming
+
+        response = self.client.post(url, {"step": "confirm"})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.tournament.results.count(), 3)
+        self.assertEqual(Player.objects.count(), 6)  # Kamil matched, 5 new
+        entry = self.ranking.entries.get(player=self.kamil)
+        self.assertEqual((entry.position, entry.points), (1, 128))
+        self.assertEqual(self.ranking.columns.get().code, "DMP 2026")
+
+    def test_import_requires_permission(self):
+        from apps.accounts.models import User
+
+        self.client.force_login(User.objects.create_user(email="nobody@example.com", password="x"))
+        response = self.client.get(reverse("results_import:import"))
+        self.assertNotEqual(response.status_code, 200)

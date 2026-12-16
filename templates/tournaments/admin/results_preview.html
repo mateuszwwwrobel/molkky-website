@@ -1,0 +1,48 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n wagtailadmin_tags %}
+{% block main_content %}
+  <h2 class="w-h2">{{ tournament }}</h2>
+  <p>
+    {% translate "Format" %}: <strong>{{ tournament.get_format_display }}</strong> ·
+    {% translate "Multiplier" %}: <strong>{{ tournament.ranking_multiplier|floatformat:"-2" }}</strong> ·
+    {% translate "Rankings" %}: <strong>{% for r in rankings %}{{ r }}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "none" %}{% endfor %}</strong>
+  </p>
+
+  {% if existing_results %}
+    <div class="help-block help-warning"><p>{% blocktranslate count n=existing_results %}The tournament already has {{ n }} result – it will be replaced.{% plural %}The tournament already has {{ n }} results – they will be replaced.{% endblocktranslate %}</p></div>
+  {% endif %}
+  {% if not rankings %}
+    <div class="help-block help-warning"><p>{% translate "This tournament does not count towards any ranking yet – set it in the tournament form (Rankings section), then the points will be added." %}</p></div>
+  {% endif %}
+  {% if new_players %}
+    <div class="help-block help-info"><p>{% blocktranslate count n=new_players %}{{ n }} player is not in the register yet and will be added. Check the spelling – a typo creates a new player.{% plural %}{{ n }} players are not in the register yet and will be added. Check the spelling – a typo creates a new player.{% endblocktranslate %}</p></div>
+  {% endif %}
+  {% if warnings %}
+    <div class="help-block help-warning"><ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  <table class="listing">
+    <thead><tr><th>{% translate "Place" %}</th><th>{% translate "Team" %}</th><th>{% translate "Players" %}</th><th>{% translate "Ranking points (each player)" %}</th></tr></thead>
+    <tbody>
+      {% for row in preview_rows %}
+        <tr>
+          <td><strong>{{ row.place }}</strong></td>
+          <td>{{ row.team_name|default:"—" }}</td>
+          <td>
+            {% for p in row.players %}
+              {{ p.name }}{% if p.status == "new" %} <span class="w-status w-status--primary">{% translate "new" %}</span>{% if p.suggestion %} <em>({% blocktranslate with name=p.suggestion %}did you mean {{ name }}?{% endblocktranslate %})</em>{% endif %}{% elif p.status == "ambiguous" %} <span class="w-status w-status--label">{% translate "namesake" %}</span>{% endif %}{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+          </td>
+          <td>{{ row.points }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <form method="post" class="w-mt-8">
+    {% csrf_token %}
+    <input type="hidden" name="step" value="confirm">
+    <button type="submit" class="button">{% translate "Save results and recalculate rankings" %}</button>
+    <a class="button button-secondary" href="{% url 'results_import:import' %}?tournament={{ tournament.pk }}">{% translate "Choose another file" %}</a>
+  </form>
+{% endblock %}

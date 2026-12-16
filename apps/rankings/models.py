@@ -1,59 +1,28 @@
-from decimal import Decimal
-
-from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
-from wagtail.admin.panels import FieldPanel, FieldRowPanel, InlinePanel, MultiFieldPanel
+from wagtail.admin.panels import FieldPanel, FieldRowPanel, InlinePanel
 from wagtail.models import Orderable
 
 from apps.players.models import unique_slug
 
-DEFAULT_POINTS_TABLE = "100, 80, 65, 55, 50, 45, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16"
-
-
-def parse_points_table(value):
-    return [Decimal(part.strip()) for part in value.split(",") if part.strip()]
-
 
 def validate_points_table(value):
-    try:
-        parse_points_table(value)
-    except Exception as exc:
-        raise ValidationError(_("Enter numbers separated by commas, e.g. 100, 80, 65.")) from exc
+    """Kept for migration 0001 (the provisional points table was replaced by the PFM rules)."""
 
 
 class Ranking(ClusterableModel):
     class Mode(models.TextChoices):
-        AUTOMATIC = "automatic", _("Automatic – calculated from tournament results")
-        MANUAL = "manual", _("Manual – entries edited by hand")
+        AUTOMATIC = "automatic", _("Automatic – PFM rules, from tournament results and imported columns")
+        MANUAL = "manual", _("Manual – entries edited by hand, never recalculated")
 
     name = models.CharField(_("name"), max_length=200)
     slug = models.SlugField(_("slug"), max_length=200, unique=True, blank=True)
     season = models.PositiveSmallIntegerField(_("season"), null=True, blank=True)
     description = models.TextField(_("description"), blank=True)
     mode = models.CharField(_("mode"), max_length=20, choices=Mode.choices, default=Mode.AUTOMATIC)
-
-    # Provisional rules for automatic mode, until the official PFM rules are defined.
-    points_table = models.CharField(
-        _("points for places"),
-        max_length=500,
-        default=DEFAULT_POINTS_TABLE,
-        validators=[validate_points_table],
-        help_text=_("Points for 1st, 2nd, 3rd… place, separated by commas."),
-    )
-    participation_points = models.DecimalField(
-        _("points for participation"),
-        max_digits=6,
-        decimal_places=2,
-        default=Decimal("10"),
-        help_text=_("Points for every place below the table."),
-    )
-    best_results = models.PositiveSmallIntegerField(
-        _("counted results"), null=True, blank=True, help_text=_("Count only the N best results. Empty = all.")
-    )
 
     is_active = models.BooleanField(_("visible on site"), default=True)
     sort_order = models.PositiveSmallIntegerField(_("order"), default=0)
@@ -63,10 +32,6 @@ class Ranking(ClusterableModel):
         FieldRowPanel([FieldPanel("name"), FieldPanel("season")]),
         FieldPanel("description"),
         FieldPanel("mode"),
-        MultiFieldPanel(
-            [FieldPanel("points_table"), FieldPanel("participation_points"), FieldPanel("best_results")],
-            heading=_("Automatic calculation rules"),
-        ),
         InlinePanel(
             "columns",
             heading=_("Tournament columns"),
@@ -91,12 +56,6 @@ class Ranking(ClusterableModel):
 
     def get_absolute_url(self):
         return reverse("rankings:detail", args=[self.slug])
-
-    def points_for_position(self, position):
-        table = parse_points_table(self.points_table)
-        if 1 <= position <= len(table):
-            return table[position - 1]
-        return self.participation_points
 
 
 class RankingEntry(models.Model):
@@ -143,8 +102,9 @@ class RankingColumn(Orderable):
         verbose_name=_("tournament"),
         null=True,
         blank=True,
-        on_delete=models.SET_NULL,
+        on_delete=models.CASCADE,  # a deleted tournament takes its column and points with it
         related_name="+",
+        help_text=_("Empty = imported points, kept as they are."),
     )
 
     panels = [FieldRowPanel([FieldPanel("code"), FieldPanel("name"), FieldPanel("tournament")])]

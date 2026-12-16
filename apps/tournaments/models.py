@@ -10,6 +10,7 @@ from wagtail.fields import RichTextField
 from wagtail.models import Orderable
 
 from apps.players.models import cms_image, unique_slug
+from apps.rankings.scoring import MULTIPLIERS
 
 
 class TournamentQuerySet(models.QuerySet):
@@ -30,6 +31,7 @@ class Tournament(ClusterableModel):
         CUP = "cup", _("Cup")
         FRIENDLY = "friendly", _("Friendly")
         INTERNATIONAL = "international", _("International")
+        LEAGUE = "league", _("Local league")
 
     class Format(models.TextChoices):
         SINGLES = "singles", _("Singles")
@@ -69,6 +71,17 @@ class Tournament(ClusterableModel):
     rankings = ParentalManyToManyField(
         "rankings.Ranking", verbose_name=_("counts towards rankings"), blank=True, related_name="tournaments"
     )
+    short_name = models.CharField(
+        _("short name"), max_length=30, blank=True, help_text=_("Column name in the ranking table, e.g. GP1 2026.")
+    )
+    ranking_multiplier = models.DecimalField(
+        _("ranking multiplier"),
+        max_digits=4,
+        decimal_places=2,
+        choices=MULTIPLIERS,
+        default=MULTIPLIERS[1][0],
+        help_text=_("Multiplies the points for places, according to the tournament's rank."),
+    )
     image = cms_image(_("image"))
     description = RichTextField(_("description"), blank=True)
     entry_fee = models.CharField(_("entry fee"), max_length=100, blank=True)
@@ -103,7 +116,10 @@ class Tournament(ClusterableModel):
             [FieldPanel("city"), FieldPanel("venue"), FieldPanel("address"), FieldPanel("organizer")],
             heading=_("Place"),
         ),
-        FieldPanel("rankings"),
+        MultiFieldPanel(
+            [FieldPanel("rankings"), FieldRowPanel([FieldPanel("short_name"), FieldPanel("ranking_multiplier")])],
+            heading=_("Rankings"),
+        ),
         FieldPanel("image"),
         FieldPanel("description"),
         MultiFieldPanel(
@@ -164,6 +180,10 @@ class Tournament(ClusterableModel):
                 return self.Phase.MEMBERS
             return self.Phase.NOT_YET
         return self.Phase.OPEN
+
+    @property
+    def column_label(self):
+        return self.short_name or f"{self.name[:24]} {self.start_date:%Y}"
 
     @property
     def team_size(self):

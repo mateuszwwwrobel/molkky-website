@@ -1,86 +1,145 @@
-"""Ranking calculation.
+"""Ranking calculation according to the PFM rules (see scoring.py).
 
-The official PFM rules are not defined yet. The provisional rule is:
-every player in a team gets the points for the team's place from the ranking's points table
-(or the participation points below the table), and a player's score is the sum of their
-best N results (or all results). Replace `score_results` when the real rules are known.
+A ranking table has one column per tournament:
+
+* columns linked to a tournament are calculated from its results: every player in a team
+  gets the points for the team's place in the tournament's format, times its multiplier;
+* columns without a tournament hold imported points (e.g. from the old molkky.pl site)
+  and are kept as they are.
+
+Every published tournament that counts towards the ranking gets a column automatically.
+A player's score is the sum of all columns, with one exception: of the local leagues only
+the best one counts. Equal totals are ordered by the best single result, then the second
+best, and so on; players who are still equal share the place (ex aequo).
 """
 
 from collections import defaultdict
 
 from django.db import transaction
+from django.db.models import Max
 from django.utils import timezone
 
 from apps.core.db import FEDERATION_DB
-from apps.tournaments.models import TournamentResult
+from apps.tournaments.models import Tournament, TournamentResult
 
-from .models import Ranking, RankingEntry
+from .models import Ranking, RankingColumn, RankingEntry, RankingScore
+from .scoring import ranking_points, tiebreak_key
 
 
-def score_results(ranking, results):
-    """Return {player_id: (points, tournaments_played)} for the given results."""
-    per_player = defaultdict(list)
-    for result in results:
-        points = ranking.points_for_position(result.position)
+def tournament_points(tournament, position):
+    return ranking_points(tournament.format, position, tournament.ranking_multiplier)
+
+
+def sync_columns(ranking):
+    """Make the tournament columns match the published tournaments counting towards the ranking."""
+    tournaments = list(ranking.tournaments.filter(is_published=True).order_by("start_date", "pk"))
+    linked = {c.tournament_id: c for c in ranking.columns.filter(tournament__isnull=False)}
+    wanted = {t.pk for t in tournaments}
+    for tournament_id, column in linked.items():
+        if tournament_id not in wanted:
+            column.delete()
+    next_order = (ranking.columns.aggregate(m=Max("sort_order"))["m"] or 0) + 1
+    for tournament in tournaments:
+        if tournament.pk not in linked:
+            RankingColumn.objects.create(
+                ranking=ranking, tournament=tournament, code=tournament.column_label, sort_order=next_order
+            )
+            next_order += 1
+    return list(ranking.columns.select_related("tournament"))
+
+
+def collect_scores(ranking, columns):
+    """{player_id: {column_id: points}} from imported columns and tournament results."""
+    scores = defaultdict(dict)
+    imported = [c.pk for c in columns if c.tournament_id is None]
+    for player_id, column_id, points in RankingScore.objects.filter(column_id__in=imported).values_list(
+        "entry__player_id", "column_id", "points"
+    ):
+        scores[player_id][column_id] = points
+
+    by_tournament = {c.tournament_id: c for c in columns if c.tournament_id}
+    results = TournamentResult.objects.filter(tournament_id__in=by_tournament).select_related("tournament")
+    for result in results.prefetch_related("players"):
+        column = by_tournament[result.tournament_id]
+        points = tournament_points(result.tournament, result.position)
         for player in result.players.all():
-            per_player[player.pk].append(points)
+            # A player listed twice in one tournament keeps the better place.
+            scores[player.pk][column.pk] = max(points, scores[player.pk].get(column.pk, 0))
 
-    scores = {}
-    for player_id, points in per_player.items():
-        counted = sorted(points, reverse=True)
-        if ranking.best_results:
-            counted = counted[: ranking.best_results]
-        scores[player_id] = (sum(counted), len(points))
+    # Local leagues: only the best one counts.
+    leagues = {c.pk for c in columns if c.tournament_id and c.tournament.category == Tournament.Category.LEAGUE}
+    if leagues:
+        for player_scores in scores.values():
+            league_scores = sorted(
+                ((points, column_id) for column_id, points in player_scores.items() if column_id in leagues),
+                reverse=True,
+            )
+            for _points, column_id in league_scores[1:]:
+                del player_scores[column_id]
     return scores
 
 
 @transaction.atomic(using=FEDERATION_DB)
 def recalculate_ranking(ranking: Ranking):
-    """Rebuild the entries of an automatic ranking from tournament results."""
+    """Rebuild the entries of an automatic ranking."""
     if ranking.mode != Ranking.Mode.AUTOMATIC:
         return
+    columns = sync_columns(ranking)
+    scores = collect_scores(ranking, columns)
 
-    results = (
-        TournamentResult.objects.filter(tournament__rankings=ranking, tournament__is_published=True)
-        .select_related("tournament")
-        .prefetch_related("players")
-    )
-    scores = score_results(ranking, results)
-    # player_id -> (position, previous_position) before this recalculation
     previous = {
         player_id: (pos, prev)
         for player_id, pos, prev in RankingEntry.objects.filter(ranking=ranking).values_list(
             "player_id", "position", "previous_position"
         )
     }
+    rows = []
+    for player_id, player_scores in scores.items():
+        points = [p for p in player_scores.values() if p]
+        if points:
+            rows.append((tiebreak_key(sum(points), points), player_id, player_scores))
+    rows.sort(key=lambda row: row[0])
 
-    ordered = sorted(scores.items(), key=lambda item: -item[1][0])
-    entries = []
-    position = 0
-    last_points = None
-    for index, (player_id, (points, played)) in enumerate(ordered, start=1):
-        if points != last_points:  # players with equal points share a place (1, 2, 2, 4…)
-            position = index
-            last_points = points
+    entries, entry_scores = [], []
+    position, last_key = 0, None
+    for index, (key, player_id, player_scores) in enumerate(rows, start=1):
+        if key != last_key:
+            position, last_key = index, key
         old_position, old_previous = previous.get(player_id, (None, None))
         # Keep the last real movement when a recalculation does not change the place.
-        previous_position = old_previous if old_position == position else old_position
+        # A player already in the ranking without any history (e.g. imported) gets "no change".
+        if old_position == position and old_previous is not None:
+            previous_position = old_previous
+        else:
+            previous_position = old_position
         entries.append(
             RankingEntry(
                 ranking=ranking,
                 player_id=player_id,
                 position=position,
                 previous_position=previous_position,
-                points=points,
-                tournaments_played=played,
+                points=-key[0],
+                tournaments_played=sum(1 for p in player_scores.values() if p),
             )
         )
+        entry_scores.append(player_scores)
 
     RankingEntry.objects.filter(ranking=ranking).delete()
     RankingEntry.objects.bulk_create(entries)
+    RankingScore.objects.bulk_create(
+        RankingScore(entry=entry, column_id=column_id, points=points)
+        for entry, player_scores in zip(entries, entry_scores)
+        for column_id, points in player_scores.items()
+        if points
+    )
     Ranking.objects.filter(pk=ranking.pk).update(updated_at=timezone.now())
 
 
 def recalculate_all():
     for ranking in Ranking.objects.filter(mode=Ranking.Mode.AUTOMATIC):
+        recalculate_ranking(ranking)
+
+
+def recalculate_for(tournament):
+    for ranking in Ranking.objects.filter(mode=Ranking.Mode.AUTOMATIC, tournaments=tournament):
         recalculate_ranking(ranking)

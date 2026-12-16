@@ -1,8 +1,12 @@
 """CMS (Wagtail admin) configuration for the federation data: one "Federation" menu
 with tournaments, registrations, players, clubs and rankings."""
 
+from django.urls import path, reverse
 from django.utils.translation import gettext_lazy as _
 from wagtail import hooks
+from wagtail.admin.menu import MenuItem
+from wagtail.admin.viewsets.base import ViewSet
+from wagtail.admin.widgets import Button
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
 
@@ -10,6 +14,7 @@ from apps.players.models import Club, Membership, Player
 from apps.rankings.models import Ranking, RankingEntry
 from apps.rankings.services import recalculate_all, recalculate_ranking
 
+from . import admin_views
 from .models import Registration, Tournament
 
 
@@ -93,12 +98,40 @@ class RankingEntryViewSet(FederationViewSet):
     list_per_page = 100
 
 
+class ResultsImportMenuItem(MenuItem):
+    def is_shown(self, request):
+        return request.user.has_perm(admin_views.PERMISSION)
+
+
+class ResultsImportViewSet(ViewSet):
+    """"Import results" screen, shown in the Federation menu."""
+
+    name = "results_import"
+    url_prefix = "wyniki"
+    icon = "upload"
+    menu_label = _("Import results")
+
+    @property
+    def menu_url(self):
+        return reverse("results_import:import")
+
+    def get_urlpatterns(self):
+        return [
+            path("import/", admin_views.results_import, name="import"),
+            path("wzor.xlsx", admin_views.results_template, name="template"),
+        ]
+
+    def get_menu_item(self, order=None):
+        return ResultsImportMenuItem(self.menu_label, self.menu_url, icon_name=self.icon, order=order or 0)
+
+
 class FederationGroup(SnippetViewSetGroup):
     menu_label = _("Federation")
     menu_icon = "trophy"
     menu_order = 150
     items = [
         TournamentViewSet,
+        ResultsImportViewSet,
         RegistrationViewSet,
         PlayerViewSet,
         MembershipViewSet,
@@ -124,3 +157,14 @@ def _recalculate(request, instance_or_instances):
 hooks.register("after_create_snippet", _recalculate)
 hooks.register("after_edit_snippet", _recalculate)
 hooks.register("after_delete_snippet", _recalculate)
+
+
+@hooks.register("register_snippet_listing_buttons")
+def tournament_results_button(snippet, user, next_url=None):
+    if isinstance(snippet, Tournament) and user.has_perm(admin_views.PERMISSION):
+        yield Button(
+            _("Import results (Excel)"),
+            reverse("results_import:import") + f"?tournament={snippet.pk}",
+            icon_name="upload",
+            priority=90,
+        )

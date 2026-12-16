@@ -1,0 +1,25 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load i18n wagtailadmin_tags %}
+{% block main_content %}
+  <div class="help-block help-info">
+    <p>{% blocktranslate trimmed %}
+      Upload the final results of a tournament from an Excel file. The first row holds the headers:
+      <strong>Place</strong>, <strong>Team name</strong> (optional) and <strong>Player 1</strong>, <strong>Player 2</strong>…
+      – one row per team, first and last name in each player cell.
+    {% endblocktranslate %}</p>
+    <p>{% blocktranslate trimmed %}
+      Ranking points are calculated by the PFM rules from the place, the tournament format and its multiplier.
+      You will see a preview before anything is saved.
+    {% endblocktranslate %}</p>
+    <p><a class="button button-small button-secondary" href="{% url 'results_import:template' %}{% if form.tournament.value %}?tournament={{ form.tournament.value }}{% endif %}">{% translate "Download the Excel template" %}</a></p>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="step" value="upload">
+    {% include "wagtailadmin/shared/non_field_errors.html" %}
+    {% formattedfield form.tournament %}
+    {% formattedfield form.file %}
+    <button type="submit" class="button">{% translate "Show preview" %}</button>
+  </form>
+{% endblock %}

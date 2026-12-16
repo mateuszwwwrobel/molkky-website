@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 from django.test import TestCase
 from django.utils import timezone
@@ -6,58 +7,122 @@ from django.utils import timezone
 from apps.players.models import Player
 from apps.tournaments.models import Tournament, TournamentResult
 
-from .models import Ranking
+from .models import Ranking, RankingColumn, RankingEntry, RankingScore
+from .scoring import base_points, ranking_points, round_points
 from .services import recalculate_ranking
+
+
+class ScoringTableTests(TestCase):
+    def test_points_match_published_rankings(self):
+        # Checked against the rankings on molkky.pl (September 2026).
+        self.assertEqual(ranking_points("singles", 3, Decimal("1.5")), 105)  # IMP 2026, 3rd place
+        self.assertEqual(ranking_points("singles", 1, Decimal("1.5")), 150)  # IMP 2026 winner
+        self.assertEqual(ranking_points("doubles", 3, Decimal("1.5")), 83)  # DHMP 2026: 82.5 → 83
+        self.assertEqual(ranking_points("singles", 4, Decimal("0.25")), 16)  # MIXT: 16.25 → 16
+        self.assertEqual(ranking_points("teams", 2, Decimal("0.25")), 11)  # KMP: 11.25 → 11
+        self.assertEqual(ranking_points("singles", 1, Decimal("0.25")), 25)  # LIGA
+
+    def test_place_ranges(self):
+        self.assertEqual(base_points("singles", 27), 18)
+        self.assertEqual(base_points("singles", 35), 12)
+        self.assertEqual(base_points("doubles", 60), 1)
+        self.assertEqual(base_points("triples", 38), 1)
+        self.assertEqual(base_points("teams", 31), 1)
+        self.assertEqual(base_points("singles", 500), 1)
+
+    def test_halves_round_up(self):
+        self.assertEqual(round_points(Decimal("4.5")), 5)
+        self.assertEqual(round_points(Decimal("4.49")), 4)
 
 
 class RankingCalculationTests(TestCase):
     databases = "__all__"
 
     def setUp(self):
-        self.ranking = Ranking.objects.create(name="Test", points_table="10, 6, 4", participation_points=1)
+        self.ranking = Ranking.objects.create(name="Test")
         self.a, self.b, self.c, self.d = (Player.objects.create(first_name=n, last_name="X") for n in "ABCD")
 
-    def add_tournament(self, *placements, days_ago=10):
+    def add_tournament(self, *placements, days_ago=10, fmt="singles", multiplier="1.0", **fields):
         t = Tournament.objects.create(
-            name=f"T{days_ago}", city="Warszawa", start_date=timezone.localdate() - timedelta(days=days_ago)
+            name=f"T{days_ago}",
+            city="Warszawa",
+            start_date=timezone.localdate() - timedelta(days=days_ago),
+            format=fmt,
+            ranking_multiplier=Decimal(multiplier),
+            **fields,
         )
         t.rankings.add(self.ranking)
         t.save()  # ParentalManyToManyField is written on save()
         for position, players in enumerate(placements, start=1):
-            result = TournamentResult.objects.create(tournament=t, position=position)
-            result.players.set(players)
-            result.save()
+            if players:
+                result = TournamentResult.objects.create(tournament=t, position=position)
+                result.players.set(players)
+                result.save()
         return t
 
     def entries(self):
         return {e.player.first_name: (e.position, e.points, e.tournaments_played) for e in self.ranking.entries.all()}
 
-    def test_points_from_table_and_participation(self):
-        self.add_tournament([self.a, self.b], [self.c], [self.d], days_ago=10)
-        self.add_tournament([self.c], [self.a], [self.b], [self.d], days_ago=5)
+    def test_points_by_format_and_multiplier(self):
+        self.add_tournament([self.a, self.b], [self.c, self.d], fmt="doubles", multiplier="1.5", days_ago=10)
+        self.add_tournament([self.c], [self.a], days_ago=5)
         recalculate_ranking(self.ranking)
-        # A: 10 + 6, B: 10 + 4, C: 6 + 10, D: 4 + 1 (4th place is below the table)
-        self.assertEqual(self.entries()["A"], (1, 16, 2))
-        self.assertEqual(self.entries()["B"][1], 14)
-        self.assertEqual(self.entries()["C"][1], 16)
-        self.assertEqual(self.entries()["D"][1], 5)
+        # Doubles ×1.5: 85 → 128 (127.5), 65 → 98 (97.5). Singles ×1.0: 100, 85.
+        self.assertEqual(self.entries()["A"], (1, 213, 2))
+        self.assertEqual(self.entries()["C"], (2, 198, 2))
+        self.assertEqual(self.entries()["B"][1], 128)
+        self.assertEqual(self.entries()["D"][1], 98)
+        # Each tournament got a column.
+        self.assertEqual(self.ranking.columns.count(), 2)
 
-    def test_equal_points_share_a_place(self):
-        self.add_tournament([self.a, self.b], [self.c])
+    def test_ties_broken_by_best_single_result(self):
+        # A: 100 (one win); B: 50 + 50 – equal totals, A has the better single result.
+        self.add_tournament([self.a], days_ago=10, multiplier="1.0")
+        self.add_tournament([self.b], days_ago=8, multiplier="0.5")
+        self.add_tournament([self.b], days_ago=6, multiplier="0.5")
+        recalculate_ranking(self.ranking)
+        self.assertEqual((self.entries()["A"][0], self.entries()["B"][0]), (1, 2))
+
+    def test_identical_results_share_a_place(self):
+        self.add_tournament([self.a, self.b], [self.c], fmt="doubles")
         recalculate_ranking(self.ranking)
         entries = self.entries()
-        self.assertEqual(entries["A"][0], 1)
-        self.assertEqual(entries["B"][0], 1)
-        self.assertEqual(entries["C"][0], 3)
+        self.assertEqual((entries["A"][0], entries["B"][0], entries["C"][0]), (1, 1, 3))
 
-    def test_best_results_limit(self):
-        self.ranking.best_results = 1
-        self.ranking.save()
-        self.add_tournament([self.a], [self.b], days_ago=10)
-        self.add_tournament([self.b], [self.a], days_ago=5)
+    def test_only_the_best_league_counts(self):
+        league = {"category": Tournament.Category.LEAGUE}
+        self.add_tournament([self.a], days_ago=10, multiplier="0.25", **league)  # 25
+        self.add_tournament([self.b], [self.a], days_ago=8, multiplier="0.25", **league)  # 21 (85×0.25)
         recalculate_ranking(self.ranking)
-        self.assertEqual(self.entries()["A"][1], 10)
-        self.assertEqual(self.entries()["A"][2], 2)  # both tournaments still counted as played
+        self.assertEqual(self.entries()["A"][1:], (25, 1))
+
+    def test_imported_columns_are_kept(self):
+        column = RankingColumn.objects.create(ranking=self.ranking, code="GP1 2025", sort_order=-1)
+        entry = RankingEntry.objects.create(ranking=self.ranking, player=self.d, position=1, points=300)
+        RankingScore.objects.create(entry=entry, column=column, points=300)
+        self.add_tournament([self.a], [self.d], days_ago=5)
+        recalculate_ranking(self.ranking)
+        self.assertEqual(self.entries()["D"], (1, 385, 2))
+        codes = [c.code for c in self.ranking.columns.all()]
+        self.assertEqual(len(codes), 2)
+        self.assertEqual(codes[0], "GP1 2025")  # imported columns stay before tournament columns
+
+    def test_unlinked_tournament_column_is_removed(self):
+        t = self.add_tournament([self.a])
+        recalculate_ranking(self.ranking)
+        t.rankings.remove(self.ranking)
+        t.save()
+        recalculate_ranking(self.ranking)
+        self.assertFalse(self.ranking.columns.exists())
+        self.assertFalse(self.ranking.entries.exists())
+
+    def test_deleted_tournament_takes_its_column(self):
+        t = self.add_tournament([self.a])
+        recalculate_ranking(self.ranking)
+        t.delete()
+        recalculate_ranking(self.ranking)
+        self.assertFalse(self.ranking.columns.exists())
+        self.assertFalse(self.ranking.entries.exists())
 
     def test_movement_is_kept_when_nothing_changes(self):
         self.add_tournament([self.a], [self.b], days_ago=10)
@@ -68,6 +133,16 @@ class RankingCalculationTests(TestCase):
         self.assertEqual((b.position, b.previous_position, b.movement), (1, 2, 1))
         recalculate_ranking(self.ranking)  # no new results – entries are rebuilt
         self.assertEqual(self.ranking.entries.get(player=self.b).movement, 1)
+
+    def test_existing_players_are_not_marked_new(self):
+        self.add_tournament([self.a], [self.b], days_ago=10)
+        recalculate_ranking(self.ranking)
+        RankingEntry.objects.filter(ranking=self.ranking).update(previous_position=None)  # e.g. imported
+        self.add_tournament([self.c], days_ago=5)
+        recalculate_ranking(self.ranking)
+        # A and C share 1st place (100 each), B drops from 2nd to 3rd, C is really new.
+        movements = {e.player.first_name: e.movement for e in self.ranking.entries.all()}
+        self.assertEqual(movements, {"A": 0, "B": -1, "C": None})
 
     def test_manual_ranking_is_not_touched(self):
         self.ranking.mode = Ranking.Mode.MANUAL
@@ -95,7 +170,6 @@ class RankingImportTests(TestCase):
         ranking = Ranking(name="Polski Ranking Mölkky")
         created, warnings = import_ranking(parse_table(read_html(self.HTML)), ranking)
         self.assertEqual((created, warnings), (2, []))
-        self.assertEqual(ranking.mode, Ranking.Mode.MANUAL)
         self.assertEqual([c.code for c in ranking.columns.all()], ["GP1 2026", "IMP 2026"])
         entries = list(ranking.entries.select_related("player"))
         self.assertEqual([(e.position, e.player.full_name, e.points) for e in entries][0], (1, "Kamil Sajkowski", 185))

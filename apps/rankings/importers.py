@@ -132,20 +132,21 @@ def split_name(full_name):
 
 @transaction.atomic(using=FEDERATION_DB)
 def import_ranking(table, ranking, *, updated_at=None):
-    """Replace the ranking's columns and entries with the imported table.
+    """Replace the ranking's imported columns and entries with the table.
 
-    Returns (players_created, warnings). The ranking is switched to manual mode, so an
-    automatic recalculation does not overwrite the imported data.
+    Returns (players_created, warnings). Columns linked to tournaments are left alone; an
+    automatic ranking is recalculated afterwards (PFM tie-break rules, tournament columns).
     """
+    from .services import recalculate_ranking
+
     warnings = list(table.warnings)
-    ranking.mode = Ranking.Mode.MANUAL
     ranking.updated_at = updated_at or timezone.now()
     ranking.save()
 
     ranking.entries.all().delete()  # scores go with them
-    existing = {c.code: c for c in ranking.columns.all()}
+    existing = {c.code: c for c in ranking.columns.filter(tournament__isnull=True)}
     columns = []
-    for order, code in enumerate(table.columns):
+    for order, code in enumerate(table.columns, start=-len(table.columns)):  # before tournament columns
         column = existing.pop(code, None) or RankingColumn(ranking=ranking, code=code)
         column.sort_order = order
         column.save()
@@ -183,4 +184,8 @@ def import_ranking(table, ranking, *, updated_at=None):
         for entry, entry_scores in zip(entries, scores)
         for column, points in entry_scores
     )
+    if ranking.mode == Ranking.Mode.AUTOMATIC:
+        recalculate_ranking(ranking)
+        if updated_at:
+            Ranking.objects.filter(pk=ranking.pk).update(updated_at=updated_at)
     return created, warnings

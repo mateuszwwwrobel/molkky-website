@@ -81,16 +81,39 @@ data uses ORM queries (`search_backend_name = None`), not the search index store
 
 ## Rankings
 
-The official rules are not defined yet. The provisional rule lives in `apps/rankings/services.py`:
-the points table depends on the place, players below the table get participation points,
-and an optional "best N results" limit applies. To change the rules, change `score_results()`. The tests are in `apps/rankings/tests.py`.
+Points follow the PFM rules ("Podstawowa punktacja rankingowa", update of 22 January 2026), in
+`apps/rankings/scoring.py`:
+
+- **Points for a place** depend on the tournament format (singles, doubles, triples, teams of four).
+- **Multiplier:** each tournament has one (1.5 Polish Championships, 1.0 Grand Prix and Masters,
+  0.5 other open tournaments, 0.25 restricted tournaments and local leagues). Halves round up.
+- **Total:** a player's ranking score is the sum of all tournament columns. Of the local leagues,
+  only the best one counts.
+- **Ties:** equal totals are ordered by the best single result, then the second best, and so on.
+  Players still equal share the place.
+
+A ranking table has one column per tournament (`RankingColumn`):
+
+- **Tournament columns** are linked to a tournament and calculated from its results. Every
+  published tournament that counts towards the ranking gets one automatically, and deleting or
+  unlinking the tournament removes it.
+- **Imported columns** have no tournament and keep their points, e.g. history taken from the old site.
+
+For the rolling Polish Ranking, delete the previous edition's column in the CMS when a new
+edition is entered (Federation → Rankings → Tournament columns).
+
+**Entering results:** CMS → Federation → Import results, or "Import results (Excel)" on a
+tournament in the list. Upload an .xlsx file with `Place | Team name | Player 1 | Player 2 …`
+(a template can be downloaded there). The preview shows the points and which players are new,
+with suggestions for typos. Confirming replaces the tournament's results and recalculates the rankings.
 
 ### Importing a ranking
 
 `import_ranking` reads a ranking table from a URL, an HTML file (first `<table>`) or a CSV file
 with the columns: position, name, total, then one column per tournament (the header holds the
-short tournament names, e.g. `GP1 2026`). Players are matched by name and created when missing;
-an existing ranking with the same slug is replaced and switched to manual mode.
+short tournament names, e.g. `GP1 2026`). Players are matched by name and created when missing.
+The imported columns of an existing ranking with the same slug are replaced, and its tournament
+columns stay.
 
 ```bash
 python manage.py import_ranking https://molkky.pl/polski-ranking-molkky/ \

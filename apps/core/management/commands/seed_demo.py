@@ -6,6 +6,7 @@ tournaments with results, registrations and rankings.
 """
 
 import random
+from decimal import Decimal
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -257,12 +258,11 @@ class Command(BaseCommand):
     def create_rankings(self):
         main = Ranking.objects.create(
             name=f"Polski Ranking Mölkky {self.today.year}", season=self.today.year, sort_order=0,
-            description="Ranking indywidualny – zasady tymczasowe (dane demonstracyjne).",
+            description="Ranking indywidualny według zasad PFM (dane demonstracyjne).",
         )
         masters = Ranking.objects.create(
-            name=f"Road to Masters {self.today.year}", season=self.today.year, sort_order=1, best_results=4,
-            points_table="50, 40, 32, 26, 22, 18, 15, 12", participation_points=5,
-            description="Liczą się 4 najlepsze wyniki. Czołówka awansuje do turnieju Masters.",
+            name=f"Road to Masters {self.today.year}", season=self.today.year, sort_order=1,
+            description="Ranking sezonowy – 16 najlepszych awansuje do turnieju Mölkky Masters.",
         )
         return {"main": main, "masters": masters}
 
@@ -271,10 +271,13 @@ class Command(BaseCommand):
         return [pool[i:i + size] for i in range(0, len(pool) - size + 1, size)]
 
     def create_past_tournaments(self, players, clubs, rankings):
+        multipliers = {"championship": Decimal("1.5"), "ranking": Decimal("1.0")}
         for i, (name, city, venue, category, fmt) in enumerate(PAST_TOURNAMENTS):
             start = self.today - timedelta(days=21 + i * 24)
             tournament = Tournament.objects.create(
                 name=name, city=city, venue=venue, category=category, format=fmt, start_date=start,
+                short_name=f"{''.join(w[0] for w in name.split() if w[0].isupper())[:5]} {start:%Y}",
+                ranking_multiplier=multipliers.get(category, Decimal("0.5")),
                 organizer=next((c for c in clubs if c.city == city), None),
                 description=LOREM_PL, entry_fee="40 zł / os.",
             )

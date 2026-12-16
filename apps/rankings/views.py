@@ -4,6 +4,16 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .models import Ranking
 
 
+def show_movement(ranking):
+    """Show the movement column only when the last update moved somebody.
+
+    Rankings without history (e.g. just imported) would otherwise show "new" or "–" everywhere.
+    """
+    moves = list(ranking.entries.values_list("position", "previous_position"))
+    has_history = any(prev is not None for _pos, prev in moves)
+    return has_history and any(prev is None or prev != pos for pos, prev in moves)
+
+
 def ranking_index(request):
     ranking = Ranking.objects.filter(is_active=True).first()
     if ranking:
@@ -27,8 +37,7 @@ def ranking_detail(request, slug):
         "rankings": Ranking.objects.filter(is_active=True),
         "entries": entries,
         "columns": columns,
-        # Imported rankings have no history – don't mark everybody as "new".
-        "show_movement": ranking.entries.filter(previous_position__isnull=False).exists(),
+        "show_movement": show_movement(ranking),
         "q": query,
     }
     template = "rankings/_table.html" if request.htmx else "rankings/detail.html"
